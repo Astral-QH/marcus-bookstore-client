@@ -965,3 +965,115 @@ textarea {
     gap: 10px;
   }
 }
+
+/* ==============================
+   HEADER - SHOPPING BAG
+============================== */
+
+.cart-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: 12px;
+
+  padding: 10px 16px;
+
+  background: transparent;
+  color: #242620;
+  border: 1px solid #242620;
+
+  font-family: "Be Vietnam Pro", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+/* Biểu tượng túi sách */
+
+.cart-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+
+  transition: transform 0.25s ease;
+}
+
+/* Số lượng sách trong giỏ */
+
+.cart-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 25px;
+  height: 25px;
+  padding: 0 6px;
+
+  border-radius: 50%;
+  background: #78352f;
+  color: #f4f0e6;
+
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+/* Hiệu ứng khi rê chuột */
+
+.cart-link:hover {
+  background: #78352f;
+  color: #f4f0e6;
+  border-color: #78352f;
+}
+
+.cart-link:hover .cart-icon {
+  transform: translateY(-2px);
+}
+
+.cart-link:hover .cart-count {
+  background: #f4f0e6;
+  color: #78352f;
+}
+
+/* Hiệu ứng khi nhấn */
+
+.cart-link:active {
+  transform: scale(0.98);
+}
+
+/* Responsive Mobile */
+
+@media (max-width: 540px) {
+  .cart-link {
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .cart-icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .cart-count {
+    min-width: 22px;
+    height: 22px;
+    font-size: 10px;
+  }
+
+  .cart-label {
+    display: none;
+  }
+}
