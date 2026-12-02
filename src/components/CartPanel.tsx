@@ -26,6 +26,7 @@ export default function CartPanel({
         <h2>Giỏ sách</h2>
 
         <button
+          type="button"
           className="icon-btn"
           onClick={onClose}
           aria-label="Đóng giỏ hàng"
@@ -36,7 +37,13 @@ export default function CartPanel({
 
       {/* Danh sách sản phẩm */}
       {items.length === 0 ? (
-        <p className="empty">Giỏ hàng đang trống.</p>
+        <div className="cart-empty">
+          <p className="empty">Giỏ hàng đang trống.</p>
+
+          <button type="button" className="btn" onClick={onClose}>
+            Tiếp tục mua sắm
+          </button>
+        </div>
       ) : (
         <ul className="cart-list">
           {items.map(({ product, quantity }) => (
@@ -55,6 +62,7 @@ export default function CartPanel({
                 {/* Tăng giảm số lượng */}
                 <div className="qty">
                   <button
+                    type="button"
                     aria-label="Giảm số lượng"
                     onClick={() => onChangeQuantity(product.id, quantity - 1)}
                   >
@@ -64,6 +72,7 @@ export default function CartPanel({
                   <span>{quantity}</span>
 
                   <button
+                    type="button"
                     aria-label="Tăng số lượng"
                     disabled={quantity >= product.stock}
                     onClick={() => onChangeQuantity(product.id, quantity + 1)}
@@ -73,6 +82,7 @@ export default function CartPanel({
                 </div>
 
                 <button
+                  type="button"
                   className="link-btn"
                   onClick={() => onRemove(product.id)}
                 >

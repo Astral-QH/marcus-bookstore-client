@@ -860,3 +860,74 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==============================
+   LAB 3 - BÀI TẬP VỀ NHÀ
+============================== */
+
+/* Bài 1 - Nút xóa hết giỏ hàng */
+
+.clear-cart {
+  margin-top: 18px;
+  padding: 12px 16px;
+
+  border: 1px solid #78352f;
+  background: transparent;
+  color: #78352f;
+
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.clear-cart:hover {
+  background: #78352f;
+  color: #f4f0e6;
+}
+
+/* Bài 2 - Checkbox còn hàng */
+
+.stock-filter {
+  grid-column: 1 / -1;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  width: fit-content;
+  font-size: 13px;
+  color: #242620;
+  cursor: pointer;
+}
+
+.search-bar .stock-filter input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: #78352f;
+  cursor: pointer;
+}
+
+/* Bài 3 - Trạng thái giỏ hàng trống */
+
+.cart-empty {
+  padding: 30px 0;
+  text-align: center;
+}
+
+.cart-empty .empty {
+  padding: 12px 0 24px;
+  color: #666257;
+}
+
+.cart-empty .btn {
+  width: 100%;
+  padding: 13px 16px;
+}
