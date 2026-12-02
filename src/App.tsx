@@ -11,10 +11,7 @@ import Footer from "./components/Footer";
 import { products } from "./data/products";
 import type { Product } from "./data/products";
 
-import {
-  filterProducts,
-  getCategories,
-} from "./utils/product";
+import { filterProducts, getCategories } from "./utils/product";
 
 import type { SortOrder } from "./utils/product";
 
@@ -48,10 +45,7 @@ function App() {
   });
 
   // Kiểm tra người dùng có sử dụng bộ lọc
-  const isFiltering =
-    keyword.trim() !== "" ||
-    category !== "" ||
-    sort !== "";
+  const isFiltering = keyword.trim() !== "" || category !== "" || sort !== "";
 
   // 4. Giữ lại các danh sách của Lab 2
   const cheapProducts = filterProducts(products, {
@@ -63,9 +57,7 @@ function App() {
     category: "Kỹ năng sống",
   });
 
-  const lowStockProducts = products.filter(
-    (p) => p.stock >= 1 && p.stock <= 5,
-  );
+  const lowStockProducts = products.filter((p) => p.stock >= 1 && p.stock <= 5);
 
   // 5. Thêm sách vào giỏ
   const handleAdd = (product: Product) => {
@@ -76,29 +68,20 @@ function App() {
   };
 
   // 6. Thay đổi số lượng
-  const handleChangeQuantity = (
-    productId: number,
-    quantity: number,
-  ) => {
-    setCart((prev) =>
-      updateQuantity(prev, productId, quantity)
-    );
+  const handleChangeQuantity = (productId: number, quantity: number) => {
+    setCart((prev) => updateQuantity(prev, productId, quantity));
   };
 
   // 7. Xóa sản phẩm khỏi giỏ
   const handleRemove = (productId: number) => {
-    setCart((prev) =>
-      removeFromCart(prev, productId)
-    );
+    setCart((prev) => removeFromCart(prev, productId));
   };
 
   return (
     <>
       <Header
         cartCount={countItems(cart)}
-        onCartClick={() =>
-          setShowCart((prev) => !prev)
-        }
+        onCartClick={() => setShowCart((prev) => !prev)}
       />
 
       <main>
@@ -157,6 +140,7 @@ function App() {
           onChangeQuantity={handleChangeQuantity}
           onRemove={handleRemove}
           onClose={() => setShowCart(false)}
+          onClear={() => setCart([])}
         />
       )}
 

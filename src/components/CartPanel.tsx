@@ -5,13 +5,11 @@ import { formatPrice } from "../utils/format";
 type Props = {
   items: CartItem[];
 
-  onChangeQuantity: (
-    productId: number,
-    quantity: number
-  ) => void;
+  onChangeQuantity: (productId: number, quantity: number) => void;
 
   onRemove: (productId: number) => void;
   onClose: () => void;
+  onClear: () => void;
 };
 
 export default function CartPanel({
@@ -19,6 +17,7 @@ export default function CartPanel({
   onChangeQuantity,
   onRemove,
   onClose,
+  onClear,
 }: Props) {
   return (
     <aside className="cart-panel">
@@ -37,14 +36,11 @@ export default function CartPanel({
 
       {/* Danh sách sản phẩm */}
       {items.length === 0 ? (
-        <p className="empty">
-          Giỏ hàng đang trống.
-        </p>
+        <p className="empty">Giỏ hàng đang trống.</p>
       ) : (
         <ul className="cart-list">
           {items.map(({ product, quantity }) => (
             <li key={product.id} className="cart-item">
-
               <img
                 className="cart-cover"
                 src={product.image}
@@ -60,12 +56,7 @@ export default function CartPanel({
                 <div className="qty">
                   <button
                     aria-label="Giảm số lượng"
-                    onClick={() =>
-                      onChangeQuantity(
-                        product.id,
-                        quantity - 1
-                      )
-                    }
+                    onClick={() => onChangeQuantity(product.id, quantity - 1)}
                   >
                     −
                   </button>
@@ -75,12 +66,7 @@ export default function CartPanel({
                   <button
                     aria-label="Tăng số lượng"
                     disabled={quantity >= product.stock}
-                    onClick={() =>
-                      onChangeQuantity(
-                        product.id,
-                        quantity + 1
-                      )
-                    }
+                    onClick={() => onChangeQuantity(product.id, quantity + 1)}
                   >
                     +
                   </button>
@@ -102,10 +88,15 @@ export default function CartPanel({
       <div className="cart-total">
         <span>Tổng cộng</span>
 
-        <strong>
-          {formatPrice(calcTotal(items))}
-        </strong>
+        <strong>{formatPrice(calcTotal(items))}</strong>
       </div>
+
+      {/* Xóa toàn bộ giỏ hàng */}
+      {items.length > 0 && (
+        <button type="button" className="clear-cart" onClick={onClear}>
+          Xóa hết
+        </button>
+      )}
     </aside>
   );
 }
