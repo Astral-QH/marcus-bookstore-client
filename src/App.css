@@ -931,3 +931,37 @@ textarea {
   width: 100%;
   padding: 13px 16px;
 }
+
+/* ==============================
+   STICKY SEARCH BAR
+============================== */
+
+.search-bar {
+  position: sticky;
+  top: 88px;
+  z-index: 9;
+
+  background: #f4f0e6;
+
+  padding-top: 18px;
+  padding-bottom: 18px;
+
+  box-shadow: 0 8px 12px -12px rgba(36, 38, 32, 0.3);
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .search-bar {
+    top: 120px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 540px) {
+  .search-bar {
+    top: 120px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    gap: 10px;
+  }
+}
