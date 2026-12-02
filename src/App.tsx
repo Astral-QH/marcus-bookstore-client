@@ -33,6 +33,7 @@ function App() {
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState<SortOrder | "">("");
   const [showCart, setShowCart] = useState(false);
+  const [inStockOnly, setInStockOnly] = useState(false);
 
   // 2. Danh mục sách
   const categories = getCategories(products);
@@ -42,10 +43,11 @@ function App() {
     keyword,
     category: category || undefined,
     sort: sort || undefined,
-  });
+  }).filter((p) => !inStockOnly || p.stock > 0);
 
   // Kiểm tra người dùng có sử dụng bộ lọc
-  const isFiltering = keyword.trim() !== "" || category !== "" || sort !== "";
+  const isFiltering =
+    keyword.trim() !== "" || category !== "" || sort !== "" || inStockOnly;
 
   // 4. Giữ lại các danh sách của Lab 2
   const cheapProducts = filterProducts(products, {
@@ -94,9 +96,11 @@ function App() {
           category={category}
           sort={sort}
           categories={categories}
+          inStockOnly={inStockOnly}
           onKeywordChange={setKeyword}
           onCategoryChange={setCategory}
           onSortChange={setSort}
+          onInStockChange={setInStockOnly}
         />
 
         {isFiltering ? (
