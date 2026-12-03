@@ -9,7 +9,7 @@ type Props = {
 };
 
 export default function ProductCard({ product }: Props) {
-  const { add, items } = useCart();
+  const { add, items, notification } = useCart();
 
   const outOfStock = product.stock <= 0;
 
@@ -17,6 +17,9 @@ export default function ProductCard({ product }: Props) {
     items.find((item) => item.product.id === product.id)?.quantity ?? 0;
 
   const reachedStockLimit = quantityInCart >= product.stock;
+
+  // Phản hồi khi sản phẩm vừa được thêm
+  const justAdded = notification?.product.id === product.id;
 
   return (
     <div className="product-card">
@@ -37,15 +40,17 @@ export default function ProductCard({ product }: Props) {
 
         <button
           type="button"
-          className="btn"
+          className={`btn${justAdded ? " btn-added" : ""}`}
           disabled={outOfStock || reachedStockLimit}
           onClick={() => add(product)}
         >
           {outOfStock
             ? "Hết hàng"
-            : reachedStockLimit
-              ? "Đã đạt giới hạn tồn kho"
-              : "Thêm vào giỏ"}
+            : justAdded
+              ? "Đã thêm"
+              : reachedStockLimit
+                ? "Đã đạt giới hạn tồn kho"
+                : "Thêm vào giỏ"}
         </button>
       </div>
     </div>

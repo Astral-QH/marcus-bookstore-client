@@ -1,14 +1,12 @@
-
 import { Link, NavLink } from "react-router";
 import { useCart } from "../hooks/useCart";
 
 export default function Header() {
-  const { count } = useCart();
+  const { count, notification } = useCart();
 
   return (
     <header className="header">
       <div className="container header-inner">
-
         <Link to="/" className="logo">
           Marcus<span>Bookstore</span>
         </Link>
@@ -18,13 +16,9 @@ export default function Header() {
             Trang chủ
           </NavLink>
 
-          <NavLink to="/products">
-            Sách
-          </NavLink>
+          <NavLink to="/products">Sách</NavLink>
 
-          <NavLink to="/about">
-            Giới thiệu
-          </NavLink>
+          <NavLink to="/about">Giới thiệu</NavLink>
         </nav>
 
         <Link
@@ -49,15 +43,15 @@ export default function Header() {
             <path d="M9 9V5a3 3 0 0 1 6 0v4" />
           </svg>
 
-          <span className="cart-label">
-            Giỏ sách
-          </span>
+          <span className="cart-label">Giỏ sách</span>
 
-          <span className="cart-count">
+          <span
+            key={notification?.id ?? "idle"}
+            className={`cart-count${notification ? " cart-bump" : ""}`}
+          >
             {count}
           </span>
         </Link>
-
       </div>
     </header>
   );

@@ -12,15 +12,22 @@ import {
   updateQuantity,
 } from "../utils/cart";
 
+type CartNotification = {
+  id: number;
+  product: Product;
+  quantity: number;
+};
+
 export type CartContextValue = {
   items: CartItem[];
   count: number;
   total: number;
 
+  notification: CartNotification | null;
+  dismissNotification: () => void;
+
   add: (product: Product, quantity?: number) => void;
-
   changeQuantity: (productId: number, quantity: number) => void;
-
   remove: (productId: number) => void;
   clear: () => void;
 };
@@ -29,15 +36,12 @@ export const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "marcus-bookstore-cart";
 
-// Đọc giỏ hàng đã lưu
 function loadCart(): CartItem[] {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-
     if (!saved) return [];
 
     const data = JSON.parse(saved);
-
     return Array.isArray(data) ? data : [];
   } catch {
     return [];
@@ -47,7 +51,11 @@ function loadCart(): CartItem[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadCart);
 
-  // Lưu giỏ hàng mỗi khi dữ liệu thay đổi
+  const [notification, setNotification] = useState<CartNotification | null>(
+    null,
+  );
+
+  // Lưu giỏ hàng
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -56,19 +64,48 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items]);
 
+  // Tự đóng thông báo sau 3 giây
+  useEffect(() => {
+    if (!notification) return;
+
+    const timer = window.setTimeout(() => {
+      setNotification(null);
+    }, 3000);
+
+    return () => window.clearTimeout(timer);
+  }, [notification]);
+
   const value: CartContextValue = {
     items,
-
     count: countItems(items),
-
     total: calcTotal(items),
 
+    notification,
+
+    dismissNotification: () => setNotification(null),
+
+    // Thêm sách và hiển thị thông báo
     add: (product, quantity = 1) => {
       if (!Number.isInteger(quantity) || quantity < 1) {
         return;
       }
 
-      setItems((prev) => addToCart(prev, product, quantity));
+      const currentQuantity =
+        items.find((item) => item.product.id === product.id)?.quantity ?? 0;
+
+      const availableStock = product.stock - currentQuantity;
+
+      const addedQuantity = Math.min(quantity, availableStock);
+
+      if (addedQuantity <= 0) return;
+
+      setItems((prev) => addToCart(prev, product, addedQuantity));
+
+      setNotification({
+        id: Date.now(),
+        product,
+        quantity: addedQuantity,
+      });
     },
 
     changeQuantity: (id, quantity) => {
@@ -81,7 +118,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setItems((prev) => removeFromCart(prev, id));
     },
 
-    clear: () => setItems([]),
+    clear: () => {
+      setItems([]);
+      setNotification(null);
+    },
   };
 
   return <CartContext value={value}>{children}</CartContext>;
