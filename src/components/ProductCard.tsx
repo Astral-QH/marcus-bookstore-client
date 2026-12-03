@@ -1,49 +1,51 @@
+import { Link } from "react-router";
+
 import type { Product } from "../data/products";
 import { formatPrice } from "../utils/format";
+import { useCart } from "../hooks/useCart";
 
 type Props = {
   product: Product;
-  onAdd: (product: Product) => void;
 };
 
-export default function ProductCard({ product, onAdd }: Props) {
-  const outOfStock = product.stock === 0;
+export default function ProductCard({ product }: Props) {
+  const { add, items } = useCart();
+
+  const outOfStock = product.stock <= 0;
+
+  const quantityInCart =
+    items.find((item) => item.product.id === product.id)?.quantity ?? 0;
+
+  const reachedStockLimit = quantityInCart >= product.stock;
 
   return (
     <div className="product-card">
-      {/* Khu vực ảnh bìa sách */}
-      <div className="product-image">
-        {outOfStock && (
-          <span className="out-of-stock">
-            Hết hàng
-          </span>
-        )}
+      <Link to={`/products/${product.id}`} className="product-image">
+        {outOfStock && <span className="out-of-stock">Hết hàng</span>}
 
-        <img
-          src={product.image}
-          alt={product.name}
-          loading="lazy"
-        />
-      </div>
+        <img src={product.image} alt={product.name} loading="lazy" />
+      </Link>
 
-      {/* Thông tin sách */}
       <div className="product-body">
-        <span className="product-category">
-          {product.category}
-        </span>
+        <span className="product-category">{product.category}</span>
 
-        <h3>{product.name}</h3>
+        <Link to={`/products/${product.id}`}>
+          <h3>{product.name}</h3>
+        </Link>
 
-        <p className="product-price">
-          {formatPrice(product.price)}
-        </p>
+        <p className="product-price">{formatPrice(product.price)}</p>
 
         <button
+          type="button"
           className="btn"
-          disabled={outOfStock}
-          onClick={() => onAdd(product)}
+          disabled={outOfStock || reachedStockLimit}
+          onClick={() => add(product)}
         >
-          Thêm vào giỏ
+          {outOfStock
+            ? "Hết hàng"
+            : reachedStockLimit
+              ? "Đã đạt giới hạn tồn kho"
+              : "Thêm vào giỏ"}
         </button>
       </div>
     </div>

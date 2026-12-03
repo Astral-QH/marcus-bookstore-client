@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap");
 
 * {
   box-sizing: border-box;
@@ -580,7 +580,6 @@ textarea {
   line-height: 1.4;
 }
 
-
 /* ==============================
    LAB 3 - SEARCH & CART
 ============================== */
@@ -861,7 +860,6 @@ textarea {
   }
 }
 
-
 /* ==============================
    LAB 3 - BÀI TẬP VỀ NHÀ
 ============================== */
@@ -1075,5 +1073,512 @@ textarea {
 
   .cart-label {
     display: none;
+  }
+}
+
+/* =================================
+   LAB 4 - ROUTER & CONTEXT
+================================= */
+
+/* Khung trang */
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#root > main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Menu đang được chọn */
+
+.nav a.active {
+  color: #78352f;
+  border-bottom-color: #78352f;
+  font-weight: 600;
+}
+
+.category-list button.active {
+  background: #78352f;
+  color: #f4f0e6;
+}
+
+/* Trạng thái tải dữ liệu */
+
+.status {
+  padding-block: 64px;
+  font-size: 15px;
+}
+
+.status.error {
+  color: #78352f;
+}
+
+.status a,
+.back-link {
+  display: inline-block;
+  color: #78352f;
+  border-bottom: 1px solid currentColor;
+  width: fit-content;
+  font-size: 13px;
+}
+
+.status a {
+  margin-top: 20px;
+}
+
+/* Liên kết trong thẻ sản phẩm */
+
+.product-body > a:hover {
+  color: #78352f;
+}
+
+/* Breadcrumb */
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  color: #666257;
+  font-size: 13px;
+}
+
+.breadcrumb a:hover {
+  color: #78352f;
+}
+
+.breadcrumb span:last-child {
+  color: #242620;
+}
+
+/* =================================
+   PRODUCT DETAIL
+================================= */
+
+.detail {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 90px);
+  align-items: start;
+}
+
+.detail-cover {
+  background: #e7dfd0;
+  padding: clamp(24px, 5vw, 65px);
+  display: grid;
+  place-items: center;
+}
+
+.detail-cover img {
+  display: block;
+  width: 100%;
+  height: clamp(280px, 36vw, 480px);
+  object-fit: contain;
+  filter: drop-shadow(8px 12px 8px rgba(36, 38, 32, 0.15));
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 20px 0;
+}
+
+.detail-info h1 {
+  font-family: "Lora", Georgia, serif;
+  font-size: clamp(34px, 4.5vw, 62px);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.detail-price {
+  font-size: 26px;
+  margin-top: 0;
+  padding: 0;
+}
+
+.detail-description {
+  font-size: 15px;
+  line-height: 1.9;
+  color: #666257;
+  max-width: 520px;
+}
+
+.detail-stock {
+  font-size: 13px;
+  color: #666257;
+}
+
+.detail-actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid #d9d2c4;
+}
+
+.detail-actions input {
+  width: 90px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #c9bfae;
+  background: #faf7ef;
+  color: #242620;
+  text-align: center;
+  font-size: 15px;
+}
+
+.detail-actions .btn {
+  flex: 1;
+  padding: 14px 20px;
+  background: #78352f;
+  border-color: #78352f;
+  color: #f4f0e6;
+}
+
+.detail-actions .btn:hover:not(:disabled) {
+  background: #242620;
+  border-color: #242620;
+}
+
+.detail-actions .btn:disabled {
+  background: #e5e0d6;
+  border-color: #d9d2c4;
+  color: #69655b;
+}
+
+.detail-info .back-link {
+  margin-top: 10px;
+}
+
+/* =================================
+   CART PAGE
+================================= */
+
+.cart-page-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(280px, 320px);
+  gap: 36px;
+  align-items: start;
+}
+
+.cart-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.cart-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.cart-table th {
+  padding: 16px 12px;
+  border-top: 1px solid #242620;
+  border-bottom: 1px solid #242620;
+  font-weight: 600;
+  color: #666257;
+}
+
+.cart-table td {
+  padding: 22px 12px;
+  border-bottom: 1px solid #d9d2c4;
+  vertical-align: middle;
+}
+
+.cart-table th:not(:first-child),
+.cart-table td:not(:first-child) {
+  white-space: nowrap;
+}
+
+.cart-book {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-width: 180px;
+}
+
+.cart-book img {
+  width: 65px;
+  height: 100px;
+  object-fit: contain;
+  background: #e7dfd0;
+  flex-shrink: 0;
+}
+
+.cart-book span {
+  font-family: "Lora", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.cart-book:hover {
+  color: #78352f;
+}
+
+.cart-table .qty,
+.cart-table .link-btn {
+  margin-top: 0;
+}
+
+.cart-table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 0;
+}
+
+.cart-table-actions .clear-cart {
+  margin-top: 0;
+}
+
+/* Tóm tắt đơn hàng */
+
+.cart-summary {
+  position: sticky;
+  top: 110px;
+  padding: 26px;
+  background: #e7dfd0;
+  border-top: 3px solid #78352f;
+}
+
+.cart-summary h3 {
+  font-family: "Lora", Georgia, serif;
+  font-size: 24px;
+  font-weight: 500;
+  margin-bottom: 26px;
+}
+
+.summary-row,
+.summary-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.summary-total {
+  padding-top: 24px;
+  border-top: 1px solid #b9ab97;
+  margin-top: 24px;
+}
+
+.summary-total strong {
+  font-size: 23px;
+  color: #78352f;
+}
+
+.cart-summary .btn {
+  width: 100%;
+  padding: 14px;
+}
+
+.summary-note {
+  font-size: 11px;
+  color: #666257;
+  line-height: 1.6;
+  margin-top: 14px;
+}
+
+/* Giỏ hàng trống */
+
+.cart-empty-page {
+  text-align: center;
+  padding: 80px 20px;
+  border-top: 1px solid #d9d2c4;
+}
+
+.cart-empty-page h3 {
+  font-family: "Lora", Georgia, serif;
+  font-size: 30px;
+  font-weight: 500;
+  margin-bottom: 15px;
+}
+
+.cart-empty-page p {
+  color: #666257;
+  margin-bottom: 28px;
+}
+
+.cart-empty-page .btn {
+  display: inline-block;
+  padding: 13px 25px;
+}
+
+/* =================================
+   ABOUT PAGE
+================================= */
+
+.about-page {
+  padding-block: 40px;
+}
+
+.about-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #78352f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.about-page h1 {
+  font-family: "Lora", Georgia, serif;
+  font-size: clamp(42px, 7vw, 90px);
+  line-height: 1.15;
+  font-weight: 500;
+  padding: 20px 0 36px;
+  border-bottom: 1px solid #242620;
+}
+
+.about-content {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 64px;
+  padding-top: 40px;
+}
+
+.about-content h2 {
+  font-family: "Lora", Georgia, serif;
+  font-size: 30px;
+  font-weight: 500;
+  margin-bottom: 24px;
+}
+
+.about-content p {
+  color: #666257;
+  line-height: 1.9;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.about-content .btn {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.about-note {
+  border-left: 3px solid #78352f;
+  padding: 28px;
+  background: #e7dfd0;
+  align-self: start;
+}
+
+.about-note h3 {
+  font-family: "Lora", Georgia, serif;
+  font-size: 24px;
+  font-weight: 500;
+  margin-bottom: 20px;
+}
+
+/* =================================
+   NOT FOUND PAGE
+================================= */
+
+.not-found {
+  text-align: center;
+  padding: 64px 0 90px;
+}
+
+.error-code {
+  display: block;
+  font-family: "Lora", Georgia, serif;
+  font-size: clamp(100px, 20vw, 230px);
+  color: #78352f;
+  line-height: 1;
+}
+
+.not-found h1 {
+  font-family: "Lora", Georgia, serif;
+  font-size: clamp(26px, 4vw, 46px);
+  font-weight: 500;
+  margin: 28px 0 16px;
+}
+
+.not-found p {
+  color: #666257;
+  margin-bottom: 30px;
+}
+
+.not-found .btn {
+  display: inline-block;
+}
+
+/* =================================
+   RESPONSIVE LAB 4
+================================= */
+
+@media (max-width: 1100px) {
+  .cart-page-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-summary {
+    position: static;
+    max-width: 440px;
+    width: 100%;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 768px) {
+  .detail {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .detail-info {
+    padding: 0;
+  }
+
+  .about-content {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 540px) {
+  .detail-cover img {
+    height: 280px;
+  }
+
+  .detail-info h1 {
+    font-size: 34px;
+  }
+
+  .detail-price {
+    font-size: 22px;
+  }
+
+  .cart-summary {
+    padding: 20px;
+  }
+
+  .cart-table-actions {
+    flex-wrap: wrap;
+  }
+
+  .cart-empty-page {
+    padding: 48px 12px;
+  }
+
+  .not-found {
+    padding-block: 40px;
   }
 }

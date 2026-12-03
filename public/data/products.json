@@ -1,0 +1,56 @@
+[
+  {
+    "id": 1,
+    "name": "Đắc Nhân Tâm",
+    "price": 86000,
+    "image": "/images/books/dac-nhan-tam.jpg",
+    "category": "Kỹ năng sống",
+    "stock": 12,
+    "description": "Cuốn sách của Dale Carnegie về kỹ năng giao tiếp, ứng xử và xây dựng các mối quan hệ trong cuộc sống."
+  },
+  {
+    "id": 2,
+    "name": "Nhà Giả Kim",
+    "price": 79000,
+    "image": "/images/books/nha-gia-kim.jpg",
+    "category": "Văn học",
+    "stock": 3,
+    "description": "Tiểu thuyết của Paulo Coelho kể về hành trình theo đuổi ước mơ của chàng chăn cừu Santiago."
+  },
+  {
+    "id": 3,
+    "name": "Atomic Habits",
+    "price": 120000,
+    "image": "/images/books/atomic-habits.jpg",
+    "category": "Phát triển bản thân",
+    "stock": 0,
+    "description": "James Clear trình bày phương pháp xây dựng thói quen tốt và thay đổi hành vi từ những hành động nhỏ mỗi ngày."
+  },
+  {
+    "id": 4,
+    "name": "Tâm Lý Học Về Tiền",
+    "price": 110000,
+    "image": "/images/books/tam-ly-hoc-ve-tien.jpg",
+    "category": "Kinh doanh",
+    "stock": 15,
+    "description": "Cuốn sách của Morgan Housel phân tích mối quan hệ giữa hành vi, tâm lý và các quyết định tài chính."
+  },
+  {
+    "id": 5,
+    "name": "Tuổi Trẻ Đáng Giá Bao Nhiêu",
+    "price": 90000,
+    "image": "/images/books/tuoi-tre-dang-gia-bao-nhieu.jpg",
+    "category": "Kỹ năng sống",
+    "stock": 10,
+    "description": "Những chia sẻ của Rosie Nguyễn về học tập, trải nghiệm, khám phá bản thân và định hướng cuộc sống."
+  },
+  {
+    "id": 6,
+    "name": "Deep Work",
+    "price": 135000,
+    "image": "/images/books/deep-work.jpg",
+    "category": "Phát triển bản thân",
+    "stock": 5,
+    "description": "Cal Newport giới thiệu phương pháp làm việc tập trung sâu và hạn chế sự phân tâm trong môi trường hiện đại."
+  }
+]

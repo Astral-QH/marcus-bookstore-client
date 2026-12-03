@@ -4,14 +4,9 @@ import type { Product } from "../data/products";
 type Props = {
   title: string;
   items: Product[];
-  onAdd: (product: Product) => void;
 };
 
-export default function ProductList({
-  title,
-  items,
-  onAdd,
-}: Props) {
+export default function ProductList({ title, items }: Props) {
   return (
     <section className="container">
       <h2 className="section-title">
@@ -19,17 +14,11 @@ export default function ProductList({
       </h2>
 
       {items.length === 0 ? (
-        <p className="empty">
-          Không tìm thấy sản phẩm phù hợp.
-        </p>
+        <p className="empty">Không tìm thấy sản phẩm phù hợp.</p>
       ) : (
         <div className="product-grid">
           {items.map((p) => (
-            <ProductCard
-              key={p.id}
-              product={p}
-              onAdd={onAdd}
-            />
+            <ProductCard key={p.id} product={p} />
           ))}
         </div>
       )}
