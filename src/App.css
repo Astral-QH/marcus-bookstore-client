@@ -1582,3 +1582,156 @@ textarea {
     padding-block: 40px;
   }
 }
+
+/* =================================
+   LAB 4 - BÀI TẬP VỀ NHÀ
+================================= */
+
+/* Bài 1 - Trang danh mục */
+
+.category-page {
+  padding-top: 30px;
+  padding-bottom: 10px;
+}
+
+.category-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  padding: 20px 0;
+  border-top: 1px solid #d9d2c4;
+  border-bottom: 1px solid #d9d2c4;
+}
+
+.category-link {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 10px 16px;
+  border: 1px solid #c9bfae;
+
+  background: transparent;
+  color: #242620;
+
+  font-family: "Be Vietnam Pro", Arial, sans-serif;
+  font-size: 13px;
+  text-decoration: none;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.category-link:hover,
+.category-link.active {
+  background: #78352f;
+  border-color: #78352f;
+  color: #f4f0e6;
+}
+
+/* Link danh mục trong trang chi tiết */
+
+.category-detail-link {
+  color: #78352f;
+  width: fit-content;
+
+  padding-bottom: 5px;
+  border-bottom: 1px solid currentColor;
+
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.category-detail-link:hover {
+  color: #242620;
+}
+
+.category-detail-link::after {
+  content: " ↗";
+}
+
+/* Bài 2 - Sách tương tự */
+
+.related-products {
+  padding-top: 40px;
+  padding-bottom: 50px;
+}
+
+.related-products > section {
+  border-top: 1px solid #d9d2c4;
+  padding-top: 36px;
+}
+
+/* Bố cục lưới cho trang danh mục và sách tương tự */
+
+main > .category-page + section .product-grid,
+.related-products .product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+main > .category-page + section .product-card,
+.related-products .product-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+main > .category-page + section .product-image,
+.related-products .product-image {
+  width: 100%;
+}
+
+main > .category-page + section .product-image img,
+.related-products .product-image img {
+  height: clamp(190px, 23vw, 310px);
+  object-fit: contain;
+}
+
+main > .category-page + section .product-body,
+.related-products .product-body {
+  width: 100%;
+  padding: 18px 0 0;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+  main > .category-page + section .product-grid,
+  .related-products .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 540px) {
+  .category-navigation {
+    gap: 8px;
+  }
+
+  .category-link {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .related-products {
+    padding-top: 24px;
+    padding-bottom: 30px;
+  }
+
+  main > .category-page + section .product-image img,
+  .related-products .product-image img {
+    height: 190px;
+  }
+}
+
+@media (max-width: 340px) {
+  main > .category-page + section .product-grid,
+  .related-products .product-grid {
+    grid-template-columns: 1fr;
+  }
+}
