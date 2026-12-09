@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap");
 
-/* 01. Design tokens */
+/* 01. Biến giao diện */
 :root {
   --paper: #f4f0e6;
   --ink: #242620;
@@ -16,7 +16,7 @@
   --header-height: 88px;
 }
 
-/* 02. Base & layout */
+/* 02. Reset và bố cục chung */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -65,7 +65,7 @@ main > section + section {
   margin-top: 64px;
 }
 
-/* 03. Header & navigation */
+/* 03. Header, điều hướng và giỏ sách */
 .header {
   position: sticky;
   top: 0;
@@ -167,8 +167,11 @@ main > section + section {
 .cart-link:active {
   transform: scale(0.98);
 }
+.cart-bump {
+  animation: cart-bump 0.4s ease-out;
+}
 
-/* 04. Shared components */
+/* 04. Thành phần dùng chung */
 .btn {
   border: 1px solid var(--ink);
   background: transparent;
@@ -208,11 +211,8 @@ main > section + section {
   font: 500 14px/1.3 var(--sans);
   color: var(--wine);
 }
-.empty,
-.status {
-  color: var(--muted);
-}
 .empty {
+  color: var(--muted);
   padding: 24px 0;
   font-size: 14px;
 }
@@ -266,7 +266,7 @@ main > section + section {
   z-index: 2;
 }
 
-/* 05. Banner */
+/* 05. Banner trang chủ */
 .banner {
   position: relative;
   isolation: isolate;
@@ -324,13 +324,10 @@ main > section + section {
   outline-color: var(--paper);
 }
 
-/* 06. Catalogue & sticky search */
-/* Danh mục sách */
-
+/* 06. Danh mục sách */
 .category-section {
   margin-top: 36px;
 }
-
 .category-eyebrow {
   display: block;
   margin-bottom: 10px;
@@ -340,7 +337,6 @@ main > section + section {
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
-
 .category-heading {
   display: flex;
   align-items: center;
@@ -351,25 +347,19 @@ main > section + section {
   margin-bottom: 20px;
   border-bottom: 1px solid var(--ink);
 }
-
 .category-heading h2 {
   font: 500 clamp(26px, 3.5vw, 40px)/1.3 var(--serif);
 }
-
 .category-heading p {
   margin-top: 8px;
   font-size: 13px;
   color: var(--muted);
 }
-
-/* Lưới danh mục */
-
 .category-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
-
 .category-card,
 .category-all {
   border: 1px solid var(--line);
@@ -381,7 +371,6 @@ main > section + section {
     color 0.2s,
     border-color 0.2s;
 }
-
 .category-card {
   min-width: 0;
   min-height: 112px;
@@ -392,12 +381,10 @@ main > section + section {
   padding: 18px;
   text-align: left;
 }
-
 .category-name {
   font: 500 18px/1.4 var(--serif);
   overflow-wrap: anywhere;
 }
-
 .category-meta {
   display: flex;
   align-items: center;
@@ -407,22 +394,17 @@ main > section + section {
   font-size: 11px;
   color: var(--muted);
 }
-
 .category-arrow {
   color: var(--wine);
   font-size: 19px;
   line-height: 1;
   transition: transform 0.2s;
 }
-
 .category-all {
   padding: 10px 18px;
   font-size: 13px;
   white-space: nowrap;
 }
-
-/* Trạng thái hover và được chọn */
-
 .category-card:hover,
 .category-card.active,
 .category-all:hover,
@@ -431,20 +413,15 @@ main > section + section {
   border-color: var(--wine);
   color: var(--paper);
 }
-
 .category-card:hover .category-meta,
 .category-card.active .category-meta,
 .category-card:hover .category-arrow,
 .category-card.active .category-arrow {
   color: var(--paper);
 }
-
 .category-card:hover .category-arrow {
   transform: translate(2px, -2px);
 }
-
-/* Nút mở rộng và thu gọn */
-
 .category-toggle {
   display: flex;
   align-items: center;
@@ -460,19 +437,17 @@ main > section + section {
   font-weight: 600;
   cursor: pointer;
 }
-
 .category-toggle:hover {
   color: var(--ink);
 }
-
 .category-toggle svg {
   transition: transform 0.2s;
 }
-
 .category-toggle svg.rotated {
   transform: rotate(180deg);
 }
 
+/* 07. Thanh tìm kiếm cố định */
 .search-bar {
   position: sticky;
   top: var(--header-height);
@@ -522,60 +497,53 @@ main > section + section {
   cursor: pointer;
 }
 
-/* 07. Product cards */
-/* Tiêu đề danh sách và liên kết xem tất cả */
+/* 08. Tiêu đề, thẻ sách và kệ sách */
 .product-list-heading {
   display: flex;
   align-items: center;
   gap: 24px;
   margin-bottom: 26px;
 }
-
 .product-list-heading .section-title {
   flex: 1;
   min-width: 0;
   margin-bottom: 0;
 }
-
 .view-all-link {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-
   padding: 8px 0;
   border-bottom: 1px solid currentColor;
   color: var(--wine);
-
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-
   transition: color 0.2s;
 }
-
 .view-all-link span {
   font-size: 18px;
   line-height: 1;
   transition: transform 0.2s;
 }
-
 .view-all-link:hover {
   color: var(--ink);
 }
-
 .view-all-link:hover span {
   transform: translate(2px, -2px);
 }
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--shelf-columns, 3), minmax(0, 1fr));
   gap: 34px 26px;
   align-items: stretch;
 }
 .product-card {
   min-width: 0;
-  display: flex;
+  display: var(--shelf-card-display, flex);
+  grid-template-columns: var(--shelf-card-columns, none);
+  gap: var(--shelf-card-gap, normal);
   flex-direction: column;
   border-bottom: 1px solid var(--line);
   padding-bottom: 20px;
@@ -584,7 +552,7 @@ main > section + section {
   position: relative;
   overflow: hidden;
   background: var(--surface);
-  padding: 30px 24px;
+  padding: var(--shelf-cover-padding, 30px 24px);
   display: grid;
   place-items: center;
 }
@@ -597,7 +565,7 @@ main > section + section {
 .product-image img {
   display: block;
   width: 100%;
-  height: clamp(190px, 23vw, 310px);
+  height: var(--shelf-cover-height, clamp(190px, 23vw, 310px));
   object-fit: contain;
   filter: drop-shadow(5px 9px 5px #24262026);
   transition: transform 0.25s ease;
@@ -608,7 +576,7 @@ main > section + section {
   flex: 1;
   align-items: flex-start;
   gap: 10px;
-  padding: 18px 0 0;
+  padding: var(--shelf-body-padding, 18px) 0 0;
 }
 .product-category {
   font-size: 11px;
@@ -648,39 +616,27 @@ main > section + section {
 .product-body .btn:disabled::after {
   content: "—";
 }
-
-/* Hai kệ cuối trang chủ: không áp dụng cho trang danh mục hoặc kết quả lọc. */
-main:has(> .search-bar + section + section)
-  > section:nth-last-child(-n + 2)
-  .product-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.product-body .btn-added,
+.product-body .btn-added:hover:not(:disabled) {
+  background: var(--wine);
+  border-color: var(--wine);
+  color: var(--paper);
 }
-main:has(> .search-bar + section + section)
-  > section:nth-last-child(-n + 2)
-  .product-card {
-  display: grid;
-  grid-template-columns: minmax(110px, 42%) minmax(0, 1fr);
-  gap: 18px;
+.product-body .btn-added::after {
+  content: "✓";
 }
-main:has(> .search-bar + section + section)
-  > section:nth-last-child(-n + 2)
-  .product-image {
-  padding: 18px 12px;
-}
-main:has(> .search-bar + section + section)
-  > section:nth-last-child(-n + 2)
-  .product-image
-  img {
-  height: clamp(150px, 16vw, 220px);
-}
-main:has(> .search-bar + section + section)
-  > section:nth-last-child(-n + 2)
-  .product-body {
-  padding-top: 8px;
+/* Hai kệ cuối trang chủ: biến bố cục chỉ có hiệu lực bên trong kệ. */
+main:has(> .search-bar + section + section) > section:nth-last-child(-n + 2) {
+  --shelf-columns: 2;
+  --shelf-card-display: grid;
+  --shelf-card-columns: minmax(110px, 42%) minmax(0, 1fr);
+  --shelf-card-gap: 18px;
+  --shelf-cover-padding: 18px 12px;
+  --shelf-cover-height: clamp(150px, 16vw, 220px);
+  --shelf-body-padding: 8px;
 }
 
-/* Phân trang danh sách sách */
-
+/* 09. Phân trang */
 .pagination-footer {
   display: flex;
   flex-direction: column;
@@ -690,14 +646,12 @@ main:has(> .search-bar + section + section)
   padding-top: 26px;
   border-top: 1px solid var(--line);
 }
-
 .pagination-info,
 .pagination-page {
   color: var(--muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-
 .pagination {
   display: flex;
   flex-wrap: wrap;
@@ -705,48 +659,40 @@ main:has(> .search-bar + section + section)
   align-items: center;
   gap: 8px;
 }
-
 .pagination button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   min-width: 42px;
   height: 42px;
   padding: 0 10px;
-
   border: 1px solid var(--line);
   background: transparent;
   color: var(--ink);
-
   font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-
   transition:
     background-color 0.2s,
     color 0.2s,
     border-color 0.2s;
 }
-
 .pagination button:hover:not(:disabled),
 .pagination button.active {
   background: var(--wine);
   border-color: var(--wine);
   color: var(--paper);
 }
-
 .pagination button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-
 .pagination-arrow svg {
   flex-shrink: 0;
 }
 
-/* 08. Category page */
+/* 10. Trang danh mục */
 .category-page {
   padding-top: 30px;
   padding-bottom: 10px;
@@ -796,7 +742,7 @@ main:has(> .search-bar + section + section)
   gap: 28px;
 }
 
-/* 09. Product detail & related books */
+/* 11. Chi tiết sách và sách tương tự */
 .detail {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -882,7 +828,7 @@ main:has(> .search-bar + section + section)
   padding-top: 36px;
 }
 
-/* 10. Cart page */
+/* 12. Trang giỏ sách */
 .cart-page-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
@@ -1049,7 +995,7 @@ main:has(> .search-bar + section + section)
   padding: 13px 25px;
 }
 
-/* 11. About & 404 */
+/* 13. Giới thiệu và trang 404 */
 .about-page {
   padding-block: 40px;
 }
@@ -1116,7 +1062,7 @@ main:has(> .search-bar + section + section)
   display: inline-block;
 }
 
-/* 12. Footer */
+/* 14. Footer */
 .footer {
   border-top: 5px solid var(--wine);
   background: var(--ink);
@@ -1144,7 +1090,115 @@ main:has(> .search-bar + section + section)
   max-width: 460px;
 }
 
-/* 13. Responsive & motion */
+/* 15. Thông báo giỏ sách */
+.toast-region {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  z-index: 100;
+  width: min(380px, calc(100% - 32px));
+  pointer-events: none;
+}
+.cart-toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 24px;
+  align-items: start;
+  gap: 16px;
+  padding: 20px;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  border-top: 3px solid var(--wine);
+  box-shadow: 0 12px 32px #24262026;
+  pointer-events: auto;
+  animation: toast-enter 0.3s ease-out both;
+}
+.toast-cover {
+  width: 64px;
+  height: 94px;
+  object-fit: contain;
+  background: var(--surface);
+}
+.toast-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+.toast-status {
+  color: var(--sand);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.toast-name {
+  font: 500 18px/1.4 var(--serif);
+  overflow-wrap: anywhere;
+}
+.toast-quantity {
+  font-size: 12px;
+  color: var(--sand);
+}
+.toast-link {
+  margin-top: 4px;
+  font-size: 12px;
+  border-bottom: 1px solid currentColor;
+}
+.toast-link:hover {
+  color: var(--sand);
+}
+.toast-close {
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cart-toast::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--sand);
+  transform-origin: left;
+  animation: toast-progress 3s linear forwards;
+}
+
+/* 16. Chuyển động */
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes cart-bump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+}
+
+/* 17. Responsive và giảm chuyển động */
 @media (hover: hover) {
   .product-card:hover .product-image img {
     transform: translateY(-4px) rotate(-1deg);
@@ -1195,22 +1249,11 @@ main:has(> .search-bar + section + section)
   .related-products .product-grid {
     gap: 20px;
   }
-  main:has(> .search-bar + section + section)
-    > section:nth-last-child(-n + 2)
-    .product-card {
-    display: flex;
-    gap: 0;
-  }
-  main:has(> .search-bar + section + section)
-    > section:nth-last-child(-n + 2)
-    .product-image
-    img {
-    height: 220px;
-  }
-  main:has(> .search-bar + section + section)
-    > section:nth-last-child(-n + 2)
-    .product-body {
-    padding-top: 18px;
+  main:has(> .search-bar + section + section) > section:nth-last-child(-n + 2) {
+    --shelf-card-display: flex;
+    --shelf-card-gap: 0;
+    --shelf-cover-height: 220px;
+    --shelf-body-padding: 18px;
   }
   .category-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1287,21 +1330,17 @@ main:has(> .search-bar + section + section)
   .category-list {
     gap: 8px;
   }
-
   .category-card {
     min-height: 100px;
     padding: 12px;
     gap: 12px;
   }
-
   .category-name {
     font-size: 15px;
   }
-
   .category-heading h2 {
     font-size: 26px;
   }
-
   .category-all {
     padding: 8px 12px;
     font-size: 12px;
@@ -1317,17 +1356,10 @@ main:has(> .search-bar + section + section)
   .product-grid {
     gap: 24px 12px;
   }
-  .product-image,
-  main:has(> .search-bar + section + section)
-    > section:nth-last-child(-n + 2)
-    .product-image {
+  .product-image {
     padding: 18px 8px;
   }
-  .product-image img,
-  main:has(> .search-bar + section + section)
-    > section:nth-last-child(-n + 2)
-    .product-image
-    img {
+  .product-image img {
     height: clamp(130px, 39vw, 200px);
   }
   .product-body h3 {
@@ -1386,11 +1418,9 @@ main:has(> .search-bar + section + section)
     gap: 10px;
     margin-bottom: 20px;
   }
-
   .product-list-heading .section-title {
     flex-basis: 100%;
   }
-
   .view-all-link {
     margin-left: auto;
     font-size: 12px;
@@ -1400,21 +1430,29 @@ main:has(> .search-bar + section + section)
     padding-top: 20px;
     gap: 12px;
   }
-
   .pagination {
     gap: 6px;
   }
-
   .pagination button {
     min-width: 36px;
     height: 36px;
     padding: 0 8px;
     font-size: 12px;
   }
-
   .pagination-info,
   .pagination-page {
     font-size: 12px;
+  }
+  .toast-region {
+    right: 16px;
+    bottom: 16px;
+  }
+  .cart-toast {
+    padding: 16px;
+    gap: 12px;
+  }
+  .toast-name {
+    font-size: 16px;
   }
 }
 @media (max-width: 480px) {
@@ -1423,17 +1461,10 @@ main:has(> .search-bar + section + section)
   }
 }
 @media (max-width: 340px) {
-  .product-grid,
-  main:has(> .search-bar + section + section)
-    > section:nth-last-child(-n + 2)
-    .product-grid {
+  .product-grid {
     grid-template-columns: 1fr;
   }
-  .product-image img,
-  main:has(> .search-bar + section + section)
-    > section:nth-last-child(-n + 2)
-    .product-image
-    img {
+  .product-image img {
     height: 220px;
   }
   .header-inner {
@@ -1454,173 +1485,6 @@ main:has(> .search-bar + section + section)
   .cart-link:active {
     transform: none;
   }
-}
-
-/* 14. Cart feedback & notification */
-
-.toast-region {
-  position: fixed;
-  right: 32px;
-  bottom: 32px;
-  z-index: 100;
-  width: min(380px, calc(100% - 32px));
-  pointer-events: none;
-}
-
-.cart-toast {
-  position: relative;
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 24px;
-  align-items: start;
-  gap: 16px;
-  padding: 20px;
-  overflow: hidden;
-
-  background: var(--ink);
-  color: var(--paper);
-  border-top: 3px solid var(--wine);
-  box-shadow: 0 12px 32px #24262026;
-
-  pointer-events: auto;
-  animation: toast-enter 0.3s ease-out both;
-}
-
-.toast-cover {
-  width: 64px;
-  height: 94px;
-  object-fit: contain;
-  background: var(--surface);
-}
-
-.toast-content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  min-width: 0;
-}
-
-.toast-status {
-  color: var(--sand);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.toast-name {
-  font: 500 18px/1.4 var(--serif);
-  overflow-wrap: anywhere;
-}
-
-.toast-quantity {
-  font-size: 12px;
-  color: var(--sand);
-}
-
-.toast-link {
-  margin-top: 4px;
-  font-size: 12px;
-  border-bottom: 1px solid currentColor;
-}
-
-.toast-link:hover {
-  color: var(--sand);
-}
-
-.toast-close {
-  border: 0;
-  background: transparent;
-  color: var(--paper);
-  font-size: 24px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-/* Thanh thời gian tự đóng */
-
-.cart-toast::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background: var(--sand);
-  transform-origin: left;
-  animation: toast-progress 3s linear forwards;
-}
-
-/* Phản hồi nút thêm sách */
-
-.product-body .btn-added,
-.product-body .btn-added:hover:not(:disabled) {
-  background: var(--wine);
-  border-color: var(--wine);
-  color: var(--paper);
-}
-
-.product-body .btn-added::after {
-  content: "✓";
-}
-
-/* Hiệu ứng giỏ sách */
-
-.cart-bump {
-  animation: cart-bump 0.4s ease-out;
-}
-
-/* Animations */
-
-@keyframes toast-enter {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes toast-progress {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes cart-bump {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.25);
-  }
-}
-
-/* Responsive notification */
-
-@media (max-width: 540px) {
-  .toast-region {
-    right: 16px;
-    bottom: 16px;
-  }
-
-  .cart-toast {
-    padding: 16px;
-    gap: 12px;
-  }
-
-  .toast-name {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
   .cart-toast,
   .cart-toast::after,
   .cart-bump {
