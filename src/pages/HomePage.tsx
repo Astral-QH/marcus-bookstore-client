@@ -20,6 +20,7 @@ type Props = {
   catalogueOnly?: boolean;
 };
 const FEATURED_LIMIT = 6;
+const PAGE_SIZE = 12;
 
 export default function HomePage({ catalogueOnly = false }: Props) {
   // State dữ liệu
@@ -115,12 +116,24 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
       {isFiltering || catalogueOnly ? (
         <ProductList
+          key={JSON.stringify([
+            catalogueOnly,
+            keyword,
+            category,
+            sort,
+            inStockOnly,
+          ])}
           title={isFiltering ? "Kết quả tìm kiếm" : "Tất cả sách"}
           items={visibleProducts}
+          pageSize={PAGE_SIZE}
         />
       ) : (
         <>
-          <ProductList title="Sách nổi bật" items={featuredProducts} viewAllTo="/products" />
+          <ProductList
+            title="Sách nổi bật"
+            items={featuredProducts}
+            viewAllTo="/products"
+          />
 
           <ProductList title="Sách giá dưới 100.000 đ" items={cheapProducts} />
 
