@@ -9,6 +9,7 @@ type Props = {
   title: string;
   items: Product[];
   viewAllTo?: string;
+  viewAllLabel?: string;
   pageSize?: number;
 };
 
@@ -16,6 +17,7 @@ export default function ProductList({
   title,
   items,
   viewAllTo,
+  viewAllLabel = "Xem tất cả sách",
   pageSize,
 }: Props) {
   const [page, setPage] = useState(1);
@@ -80,7 +82,7 @@ export default function ProductList({
 
         {viewAllTo && (
           <Link to={viewAllTo} className="view-all-link">
-            Xem tất cả sách
+            {viewAllLabel}
             <span aria-hidden="true">↗</span>
           </Link>
         )}

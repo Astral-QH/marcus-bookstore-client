@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import Banner from "../components/Banner";
 import CategoryList from "../components/CategoryList";
@@ -22,7 +23,17 @@ type Props = {
 const FEATURED_LIMIT = 6;
 const PAGE_SIZE = 12;
 
+// Bộ sưu tập sách giá thấp
+const CHEAP_LIMIT = 6;
+const CHEAP_PRICE = 100000;
+
 export default function HomePage({ catalogueOnly = false }: Props) {
+  const [searchParams] = useSearchParams();
+
+  // Xác định bộ sưu tập đang xem
+  const collection = catalogueOnly ? searchParams.get("collection") : null;
+
+  const isCheapCollection = collection === "under-100k";
   // State dữ liệu
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +81,10 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   const visibleProducts = filterProducts(products, {
     keyword,
     category: category || undefined,
-    sort: sort || undefined,
+
+    maxPrice: isCheapCollection ? CHEAP_PRICE - 1 : undefined,
+
+    sort: sort || (isCheapCollection ? "asc" : undefined),
   }).filter((p) => !inStockOnly || p.stock > 0);
 
   const isFiltering =
@@ -80,10 +94,14 @@ export default function HomePage({ catalogueOnly = false }: Props) {
     .filter((p) => p.stock > 0)
     .slice(0, FEATURED_LIMIT);
 
+  // Toàn bộ sách dưới 100.000 đ
   const cheapProducts = filterProducts(products, {
-    maxPrice: 100000,
+    maxPrice: CHEAP_PRICE - 1,
     sort: "asc",
   });
+
+  // Sách giá thấp hiển thị tại trang chủ
+  const featuredCheapProducts = cheapProducts.slice(0, CHEAP_LIMIT);
 
   const lifeSkillsBooks = filterProducts(products, {
     category: "Kỹ năng sống",
@@ -118,14 +136,23 @@ export default function HomePage({ catalogueOnly = false }: Props) {
         <ProductList
           key={JSON.stringify([
             catalogueOnly,
+            collection,
             keyword,
             category,
             sort,
             inStockOnly,
           ])}
-          title={isFiltering ? "Kết quả tìm kiếm" : "Tất cả sách"}
+          title={
+            isCheapCollection
+              ? "Sách giá dưới 100.000 đ"
+              : isFiltering
+                ? "Kết quả tìm kiếm"
+                : "Tất cả sách"
+          }
           items={visibleProducts}
           pageSize={PAGE_SIZE}
+          viewAllTo={isCheapCollection ? "/products" : undefined}
+          viewAllLabel="Bỏ giới hạn giá"
         />
       ) : (
         <>
@@ -135,7 +162,12 @@ export default function HomePage({ catalogueOnly = false }: Props) {
             viewAllTo="/products"
           />
 
-          <ProductList title="Sách giá dưới 100.000 đ" items={cheapProducts} />
+          <ProductList
+            title="Sách giá dưới 100.000 đ"
+            items={featuredCheapProducts}
+            viewAllTo="/products?collection=under-100k"
+            viewAllLabel={`Xem tất cả ${cheapProducts.length} cuốn`}
+          />
 
           <ProductList title="Sách kỹ năng sống" items={lifeSkillsBooks} />
 
