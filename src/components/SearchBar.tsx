@@ -16,25 +16,20 @@ type Props = {
 export default function SearchBar(props: Props) {
   return (
     <div className="container search-bar">
-
       {/* Tìm kiếm sách */}
       <input
         type="text"
-        placeholder="Tìm kiếm sách..."
+        placeholder="Tìm sách có dấu hoặc không dấu..."
         aria-label="Tìm kiếm sách"
         value={props.keyword}
-        onChange={(e) =>
-          props.onKeywordChange(e.target.value)
-        }
+        onChange={(e) => props.onKeywordChange(e.target.value)}
       />
 
       {/* Lọc danh mục */}
       <select
         aria-label="Danh mục"
         value={props.category}
-        onChange={(e) =>
-          props.onCategoryChange(e.target.value)
-        }
+        onChange={(e) => props.onCategoryChange(e.target.value)}
       >
         <option value="">Tất cả danh mục</option>
 
@@ -49,11 +44,7 @@ export default function SearchBar(props: Props) {
       <select
         aria-label="Sắp xếp giá"
         value={props.sort}
-        onChange={(e) =>
-          props.onSortChange(
-            e.target.value as SortOrder | ""
-          )
-        }
+        onChange={(e) => props.onSortChange(e.target.value as SortOrder | "")}
       >
         <option value="">Sắp xếp mặc định</option>
         <option value="asc">Giá tăng dần</option>
@@ -65,14 +56,10 @@ export default function SearchBar(props: Props) {
         <input
           type="checkbox"
           checked={props.inStockOnly}
-          onChange={(e) =>
-            props.onInStockChange(e.target.checked)
-          }
+          onChange={(e) => props.onInStockChange(e.target.checked)}
         />
-
         Chỉ hiện sách còn hàng
       </label>
-
     </div>
   );
 }
