@@ -19,6 +19,7 @@ import { getProducts } from "../services/productService";
 type Props = {
   catalogueOnly?: boolean;
 };
+const FEATURED_LIMIT = 6;
 
 export default function HomePage({ catalogueOnly = false }: Props) {
   // State dữ liệu
@@ -74,6 +75,10 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   const isFiltering =
     keyword.trim() !== "" || category !== "" || sort !== "" || inStockOnly;
 
+  const featuredProducts = products
+    .filter((p) => p.stock > 0)
+    .slice(0, FEATURED_LIMIT);
+
   const cheapProducts = filterProducts(products, {
     maxPrice: 100000,
     sort: "asc",
@@ -115,7 +120,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
         />
       ) : (
         <>
-          <ProductList title="Sách nổi bật" items={products} />
+          <ProductList title="Sách nổi bật" items={featuredProducts} viewAllTo="/products" />
 
           <ProductList title="Sách giá dưới 100.000 đ" items={cheapProducts} />
 
