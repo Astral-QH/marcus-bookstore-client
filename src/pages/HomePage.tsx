@@ -27,6 +27,10 @@ const PAGE_SIZE = 12;
 const CHEAP_LIMIT = 6;
 const CHEAP_PRICE = 100000;
 
+// Bộ sưu tập sách sắp hết hàng
+const LOW_STOCK_LIMIT = 4;
+const LOW_STOCK_THRESHOLD = 5;
+
 export default function HomePage({ catalogueOnly = false }: Props) {
   const [searchParams] = useSearchParams();
 
@@ -34,6 +38,9 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   const collection = catalogueOnly ? searchParams.get("collection") : null;
 
   const isCheapCollection = collection === "under-100k";
+  const isLowStockCollection = collection === "low-stock";
+
+  const hasCollection = isCheapCollection || isLowStockCollection;
   // State dữ liệu
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,8 +84,19 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
   const categories = getCategories(products);
   const categoryCounts = groupByCategory(products);
+  // Toàn bộ sách có tồn kho thấp
+  const lowStockProducts = products
+    .filter((p) => p.stock > 0 && p.stock <= LOW_STOCK_THRESHOLD)
+    .sort((a, b) => a.stock - b.stock || a.id - b.id);
 
-  const visibleProducts = filterProducts(products, {
+  // Sách sắp hết hàng hiển thị tại trang chủ
+  const featuredLowStockProducts = lowStockProducts.slice(0, LOW_STOCK_LIMIT);
+
+  // Chọn nguồn dữ liệu theo bộ sưu tập
+  const collectionProducts = isLowStockCollection ? lowStockProducts : products;
+
+  // Kết hợp bộ sưu tập với các bộ lọc hiện có
+  const visibleProducts = filterProducts(collectionProducts, {
     keyword,
     category: category || undefined,
 
@@ -106,8 +124,6 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   const lifeSkillsBooks = filterProducts(products, {
     category: "Kỹ năng sống",
   });
-
-  const lowStockProducts = products.filter((p) => p.stock >= 1 && p.stock <= 5);
 
   return (
     <>
@@ -145,14 +161,18 @@ export default function HomePage({ catalogueOnly = false }: Props) {
           title={
             isCheapCollection
               ? "Sách giá dưới 100.000 đ"
-              : isFiltering
-                ? "Kết quả tìm kiếm"
-                : "Tất cả sách"
+              : isLowStockCollection
+                ? "Sách sắp hết hàng"
+                : isFiltering
+                  ? "Kết quả tìm kiếm"
+                  : "Tất cả sách"
           }
           items={visibleProducts}
           pageSize={PAGE_SIZE}
-          viewAllTo={isCheapCollection ? "/products" : undefined}
-          viewAllLabel="Bỏ giới hạn giá"
+          viewAllTo={hasCollection ? "/products" : undefined}
+          viewAllLabel={
+            isCheapCollection ? "Bỏ giới hạn giá" : "Xem tất cả sách"
+          }
         />
       ) : (
         <>
@@ -171,7 +191,12 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
           <ProductList title="Sách kỹ năng sống" items={lifeSkillsBooks} />
 
-          <ProductList title="Sách sắp hết hàng" items={lowStockProducts} />
+          <ProductList
+            title="Sách sắp hết hàng"
+            items={featuredLowStockProducts}
+            viewAllTo="/products?collection=low-stock"
+            viewAllLabel={`Xem tất cả ${lowStockProducts.length} cuốn`}
+          />
         </>
       )}
     </>
