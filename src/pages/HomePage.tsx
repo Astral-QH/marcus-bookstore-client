@@ -8,7 +8,11 @@ import ProductList from "../components/ProductList";
 import type { Product } from "../data/products";
 import type { SortOrder } from "../utils/product";
 
-import { filterProducts, getCategories } from "../utils/product";
+import {
+  filterProducts,
+  getCategories,
+  groupByCategory,
+} from "../utils/product";
 
 import { getProducts } from "../services/productService";
 
@@ -59,6 +63,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   }
 
   const categories = getCategories(products);
+  const categoryCounts = groupByCategory(products);
 
   const visibleProducts = filterProducts(products, {
     keyword,
@@ -86,6 +91,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
       <CategoryList
         categories={categories}
+        categoryCounts={categoryCounts}
         selectedCategory={category}
         onCategoryChange={setCategory}
       />
