@@ -127,12 +127,10 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   });
 
   return (
-  <>
-    {!catalogueOnly && <Banner />}
+    <>
+      {!catalogueOnly && <Banner />}
 
-    {!catalogueOnly && (
-      <BookCarousel products={products} />
-    )}
+      {!catalogueOnly && <BookCarousel products={products} />}
 
       <CategoryList
         categories={categories}
