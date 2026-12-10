@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import Banner from "../components/Banner";
+import BookCarousel from "../components/BookCarousel";
 import CategoryList from "../components/CategoryList";
 import SearchBar from "../components/SearchBar";
 import ProductList from "../components/ProductList";
@@ -126,8 +127,12 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   });
 
   return (
-    <>
-      {!catalogueOnly && <Banner />}
+  <>
+    {!catalogueOnly && <Banner />}
+
+    {!catalogueOnly && (
+      <BookCarousel products={products} />
+    )}
 
       <CategoryList
         categories={categories}
