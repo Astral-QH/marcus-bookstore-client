@@ -2,35 +2,45 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import ProductList from "../components/ProductList";
-import type { Product } from "../data/products";
-import { getAllProducts } from "../services/productService";
-import { getCategories } from "../utils/product";
+
+import type { Category, ProductPage } from "../types/api";
+
+import { getCategories, getProducts } from "../services/productService";
+
+import { getErrorMessage } from "../services/api";
+
+const PAGE_SIZE = 12;
 
 export default function CategoryPage() {
   const { name } = useParams();
 
-  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Tải dữ liệu sách
+  // Lấy danh mục trực tiếp từ Backend
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
-    getAllProducts()
+    getCategories(controller.signal)
       .then((data) => {
-        if (!cancelled) setProducts(data);
+        if (!controller.signal.aborted) {
+          setCategories(data);
+        }
       })
-      .catch((err: Error) => {
-        if (!cancelled) setError(err.message);
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err));
+        }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   if (loading) {
@@ -38,17 +48,20 @@ export default function CategoryPage() {
   }
 
   if (error) {
-    return <p className="container status error">{error}</p>;
+    return (
+      <div className="container status error">
+        <p>{error}</p>
+
+        <Link to="/products">← Xem tất cả sách</Link>
+      </div>
+    );
   }
 
-  // Lấy danh sách danh mục
-  const categories = getCategories(products);
+  const selectedCategory = categories.find(
+    (category) => category.name === name,
+  );
 
-  // Lọc sách theo danh mục trên URL
-  const categoryProducts = products.filter((p) => p.category === name);
-
-  // Kiểm tra danh mục có tồn tại
-  if (!name || !categories.includes(name)) {
+  if (!selectedCategory) {
     return (
       <div className="container status">
         <h2>Không tìm thấy danh mục.</h2>
@@ -66,7 +79,7 @@ export default function CategoryPage() {
           <span>/</span>
           <Link to="/products">Sách</Link>
           <span>/</span>
-          <span>{name}</span>
+          <span>{selectedCategory.name}</span>
         </div>
 
         <div className="category-navigation">
@@ -76,19 +89,89 @@ export default function CategoryPage() {
 
           {categories.map((category) => (
             <Link
-              key={category}
-              to={`/category/${encodeURIComponent(category)}`}
+              key={category.id}
+              to={`/category/${encodeURIComponent(category.name)}`}
               className={
-                category === name ? "category-link active" : "category-link"
+                category.id === selectedCategory.id
+                  ? "category-link active"
+                  : "category-link"
               }
             >
-              {category}
+              {category.name}
             </Link>
           ))}
         </div>
       </section>
 
-      <ProductList title={name} items={categoryProducts} />
+      <CategoryProducts key={selectedCategory.id} category={selectedCategory} />
     </>
+  );
+}
+
+// Danh sách sách theo từng danh mục
+function CategoryProducts({ category }: { category: Category }) {
+  const [page, setPage] = useState(1);
+
+  const [result, setResult] = useState<{
+    page: number;
+    data: ProductPage | null;
+    error: string;
+  } | null>(null);
+
+  const loading = result?.page !== page;
+
+  const data = loading ? null : (result?.data ?? null);
+
+  const error = loading ? "" : (result?.error ?? "");
+
+  // Backend thực hiện lọc và phân trang
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getProducts(
+      {
+        categoryId: category.id,
+        page,
+        limit: PAGE_SIZE,
+        sort: "newest",
+      },
+      controller.signal,
+    )
+      .then((response) => {
+        if (!controller.signal.aborted) {
+          setResult({
+            page,
+            data: response,
+            error: "",
+          });
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setResult({
+            page,
+            data: null,
+            error: getErrorMessage(err),
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [category.id, page]);
+
+  return (
+    <ProductList
+      title={category.name}
+      items={data?.items ?? []}
+      pageSize={PAGE_SIZE}
+      loading={loading}
+      error={error}
+      serverPagination={{
+        page: data?.page ?? page,
+        total: data?.total ?? 0,
+        totalPages: data?.totalPages ?? 1,
+        onPageChange: setPage,
+      }}
+    />
   );
 }

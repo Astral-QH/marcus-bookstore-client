@@ -27,6 +27,7 @@ function ProductDetail({ id }: { id: number }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [relatedError, setRelatedError] = useState("");
+  const [relatedLoading, setRelatedLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
 
   // Lấy chi tiết sách trực tiếp từ API
@@ -41,7 +42,10 @@ function ProductDetail({ id }: { id: number }) {
         setLoading(false);
 
         // Lấy sách tương tự theo danh mục từ Backend
-        if (book.categoryId === undefined) return;
+        if (book.categoryId === undefined) {
+          setRelatedLoading(false);
+          return;
+        }
 
         try {
           const result = await getProducts(
@@ -60,6 +64,10 @@ function ProductDetail({ id }: { id: number }) {
         } catch (err) {
           if (!controller.signal.aborted) {
             setRelatedError(getErrorMessage(err));
+          }
+        } finally {
+          if (!controller.signal.aborted) {
+            setRelatedLoading(false);
           }
         }
       })
@@ -192,15 +200,14 @@ function ProductDetail({ id }: { id: number }) {
       </section>
 
       {/* Sách tương tự cùng danh mục */}
-      {relatedError ? (
-        <p className="container status error">
-          Không thể tải sách tương tự: {relatedError}
-        </p>
-      ) : relatedProducts.length > 0 ? (
-        <div className="related-products">
-          <ProductList title="Sách tương tự" items={relatedProducts} />
-        </div>
-      ) : null}
+      <div className="related-products">
+        <ProductList
+          title="Sách tương tự"
+          items={relatedProducts}
+          loading={relatedLoading}
+          error={relatedError}
+        />
+      </div>
     </>
   );
 }
