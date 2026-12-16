@@ -1,21 +1,77 @@
+
+import { api } from "./api";
+
 import type { Product } from "../data/products";
 
-const DATA_URL = "/data/products.json";
+import type {
+  Category,
+  ProductQuery,
+  ProductPage,
+} from "../types/api";
 
-// Lấy toàn bộ danh sách sách
-export async function getProducts(): Promise<Product[]> {
-  const res = await fetch(DATA_URL);
+// 1. Lấy danh sách sách có phân trang
+export async function getProducts(
+  query: ProductQuery = {},
+  signal?: AbortSignal,
+): Promise<ProductPage> {
+  const res = await api.get<ProductPage>("/products", {
+    params: query,
+    signal,
+  });
 
-  if (!res.ok) {
-    throw new Error(`Không tải được danh sách sách (mã lỗi ${res.status})`);
-  }
-
-  return res.json();
+  return res.data;
 }
 
-// Tìm sách theo ID
-export async function getProductById(id: number): Promise<Product | undefined> {
-  const products = await getProducts();
+// 2. Lấy toàn bộ danh mục
+export async function getCategories(
+  signal?: AbortSignal,
+): Promise<Category[]> {
+  const res = await api.get<Category[]>("/categories", {
+    signal,
+  });
 
-  return products.find((p) => p.id === id);
+  return res.data;
+}
+
+// 3. Lấy chi tiết sách theo ID
+export async function getProductById(
+  id: number,
+  signal?: AbortSignal,
+): Promise<Product> {
+  const res = await api.get<Product>(`/products/${id}`, {
+    signal,
+  });
+
+  return res.data;
+}
+
+// 4. Lấy toàn bộ sách từ các trang API
+export async function getAllProducts(
+  signal?: AbortSignal,
+): Promise<Product[]> {
+  const first = await getProducts(
+    {
+      page: 1,
+      limit: 50,
+      sort: "id_asc",
+    },
+    signal,
+  );
+
+  const products = [...first.items];
+
+  for (let page = 2; page <= first.totalPages; page++) {
+    const result = await getProducts(
+      {
+        page,
+        limit: 50,
+        sort: "id_asc",
+      },
+      signal,
+    );
+
+    products.push(...result.items);
+  }
+
+  return products;
 }

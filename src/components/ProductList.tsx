@@ -3,7 +3,15 @@ import { Link } from "react-router";
 
 import ProductCard from "./ProductCard";
 import Pagination from "./Pagination";
+
 import type { Product } from "../data/products";
+
+type ServerPagination = {
+  page: number;
+  total: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+};
 
 type Props = {
   title: string;
@@ -11,6 +19,9 @@ type Props = {
   viewAllTo?: string;
   viewAllLabel?: string;
   pageSize?: number;
+  serverPagination?: ServerPagination;
+  loading?: boolean;
+  error?: string;
 };
 
 export default function ProductList({
@@ -19,36 +30,56 @@ export default function ProductList({
   viewAllTo,
   viewAllLabel = "Xem tất cả sách",
   pageSize,
+  serverPagination,
+  loading = false,
+  error = "",
 }: Props) {
   const [page, setPage] = useState(1);
+
   const sectionRef = useRef<HTMLElement>(null);
 
-  // Tính số trang
-  const totalPages = pageSize
-    ? Math.max(1, Math.ceil(items.length / pageSize))
-    : 1;
+  const total = serverPagination?.total ?? items.length;
 
-  // Đảm bảo trang hiện tại không vượt giới hạn
-  const currentPage = Math.min(page, totalPages);
+  const totalPages = serverPagination
+    ? serverPagination.totalPages
+    : pageSize
+      ? Math.max(1, Math.ceil(items.length / pageSize))
+      : 1;
 
-  // Xác định vị trí bắt đầu và kết thúc
+  const currentPage = serverPagination
+    ? serverPagination.page
+    : Math.min(page, totalPages);
+
   const startIndex = pageSize ? (currentPage - 1) * pageSize : 0;
 
-  const endIndex = pageSize
-    ? Math.min(startIndex + pageSize, items.length)
-    : items.length;
+  const endIndex = serverPagination
+    ? startIndex + items.length
+    : pageSize
+      ? Math.min(startIndex + pageSize, items.length)
+      : items.length;
 
-  // Chỉ lấy sản phẩm thuộc trang hiện tại
-  const displayedItems = items.slice(startIndex, endIndex);
+  // Không chia trang lần nữa nếu Backend đã phân trang
+  const displayedItems = serverPagination
+    ? items
+    : items.slice(startIndex, endIndex);
 
-  // Chuyển trang và cuộn về đầu danh sách
   const handlePageChange = (nextPage: number) => {
-    if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) {
+    if (
+      loading ||
+      nextPage < 1 ||
+      nextPage > totalPages ||
+      nextPage === currentPage
+    ) {
       return;
     }
 
-    setPage(nextPage);
+    if (serverPagination) {
+      serverPagination.onPageChange(nextPage);
+    } else {
+      setPage(nextPage);
+    }
 
+    // Giữ nguyên hành vi cuộn của giao diện cũ
     const section = sectionRef.current;
 
     if (!section) return;
@@ -77,7 +108,7 @@ export default function ProductList({
     <section className="container" ref={sectionRef}>
       <div className="product-list-heading">
         <h2 className="section-title">
-          {title} <small>({items.length})</small>
+          {title} <small>({total})</small>
         </h2>
 
         {viewAllTo && (
@@ -88,7 +119,11 @@ export default function ProductList({
         )}
       </div>
 
-      {items.length === 0 ? (
+      {loading ? (
+        <p className="status">Đang tải danh sách sách...</p>
+      ) : error ? (
+        <p className="status error">{error}</p>
+      ) : items.length === 0 ? (
         <p className="empty">Không tìm thấy sản phẩm phù hợp.</p>
       ) : (
         <>
@@ -101,7 +136,9 @@ export default function ProductList({
           {pageSize && (
             <div className="pagination-footer">
               <p className="pagination-info" aria-live="polite">
-                Hiển thị {startIndex + 1}–{endIndex} / {items.length} sản phẩm
+                Hiển thị {startIndex + 1}–{endIndex}
+                {" / "}
+                {total} sản phẩm
               </p>
 
               <Pagination
