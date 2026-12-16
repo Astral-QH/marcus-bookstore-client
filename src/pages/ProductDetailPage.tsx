@@ -2,90 +2,94 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import type { Product } from "../data/products";
-import { getProducts } from "../services/productService";
+
+import { getProductById, getProducts } from "../services/productService";
+
+import { getErrorMessage } from "../services/api";
 import { formatPrice } from "../utils/format";
 import { useCart } from "../hooks/useCart";
 import ProductList from "../components/ProductList";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
 
+  return <ProductDetail key={id} id={Number(id)} />;
+}
+
+function ProductDetail({ id }: { id: number }) {
+  const navigate = useNavigate();
   const { add, items } = useCart();
 
-  const [product, setProduct] = useState<Product | undefined>(undefined);
+  const [product, setProduct] = useState<Product | null>(null);
 
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [relatedError, setRelatedError] = useState("");
   const [quantity, setQuantity] = useState(1);
 
-  // Tải thông tin sách và sách tương tự
+  // Lấy chi tiết sách trực tiếp từ API
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
-    setProduct(undefined);
-    setRelatedProducts([]);
-    setQuantity(1);
+    getProductById(id, controller.signal)
+      .then(async (book) => {
+        if (controller.signal.aborted) return;
 
-    getProducts()
-      .then((products) => {
-        if (cancelled) return;
+        setProduct(book);
+        setLoading(false);
 
-        const currentProduct = products.find((p) => p.id === Number(id));
+        // Lấy sách tương tự theo danh mục từ Backend
+        if (book.categoryId === undefined) return;
 
-        setProduct(currentProduct);
+        try {
+          const result = await getProducts(
+            {
+              categoryId: book.categoryId,
+              limit: 4,
+            },
+            controller.signal,
+          );
 
-        // BTVN 2 - Lấy tối đa 3 sách cùng danh mục
-        if (currentProduct) {
-          const related = products
-            .filter(
-              (p) =>
-                p.category === currentProduct.category &&
-                p.id !== currentProduct.id,
-            )
-            .slice(0, 3);
+          if (controller.signal.aborted) return;
 
-          setRelatedProducts(related);
+          setRelatedProducts(
+            result.items.filter((p) => p.id !== book.id).slice(0, 3),
+          );
+        } catch (err) {
+          if (!controller.signal.aborted) {
+            setRelatedError(getErrorMessage(err));
+          }
         }
       })
-      .catch((err: Error) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err));
+          setLoading(false);
+        }
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [id]);
 
+  // Trạng thái đang tải
   if (loading) {
     return <p className="container status">Đang tải thông tin sách...</p>;
   }
 
-  if (error) {
+  // Trạng thái lỗi hoặc không tìm thấy sách
+  if (error || !product) {
     return (
       <div className="container status error">
-        <p>{error}</p>
+        <p>{error || "Không tìm thấy sách."}</p>
+
         <Link to="/">← Về trang chủ</Link>
       </div>
     );
   }
 
-  if (!product) {
-    return (
-      <div className="container status">
-        <h2>Không tìm thấy sách.</h2>
-        <Link to="/">← Về trang chủ</Link>
-      </div>
-    );
-  }
-
+  // Kiểm tra số lượng sách trong giỏ
   const quantityInCart =
     items.find((item) => item.product.id === product.id)?.quantity ?? 0;
 
@@ -121,11 +125,16 @@ export default function ProductDetailPage() {
 
         <div className="detail">
           <div className="detail-cover">
-            <img src={product.image} alt={product.name} />
+            <img
+              src={
+                product.image ||
+                "https://placehold.co/400x600?text=Marcus+Bookstore"
+              }
+              alt={product.name}
+            />
           </div>
 
           <div className="detail-info">
-            {/* BTVN 1 - Link danh mục */}
             <Link
               to={`/category/${encodeURIComponent(product.category)}`}
               className="product-category category-detail-link"
@@ -182,12 +191,16 @@ export default function ProductDetailPage() {
         </div>
       </section>
 
-      {/* BTVN 2 - Sách tương tự */}
-      {relatedProducts.length > 0 && (
+      {/* Sách tương tự cùng danh mục */}
+      {relatedError ? (
+        <p className="container status error">
+          Không thể tải sách tương tự: {relatedError}
+        </p>
+      ) : relatedProducts.length > 0 ? (
         <div className="related-products">
           <ProductList title="Sách tương tự" items={relatedProducts} />
         </div>
-      )}
+      ) : null}
     </>
   );
 }

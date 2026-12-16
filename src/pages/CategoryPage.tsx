@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 
 import ProductList from "../components/ProductList";
 import type { Product } from "../data/products";
-import { getProducts } from "../services/productService";
+import { getAllProducts } from "../services/productService";
 import { getCategories } from "../utils/product";
 
 export default function CategoryPage() {
@@ -17,7 +17,7 @@ export default function CategoryPage() {
   useEffect(() => {
     let cancelled = false;
 
-    getProducts()
+    getAllProducts()
       .then((data) => {
         if (!cancelled) setProducts(data);
       })

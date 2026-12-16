@@ -127,13 +127,9 @@ export default function CartPage() {
             <strong>{formatPrice(total)}</strong>
           </div>
 
-          <button type="button" className="btn" disabled>
+          <Link to="/checkout" className="btn">
             Đặt hàng
-          </button>
-
-          <p className="summary-note">
-            Chức năng đặt hàng sẽ được triển khai ở buổi 7.
-          </p>
+          </Link>
         </div>
       </div>
     </section>
