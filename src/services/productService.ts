@@ -1,13 +1,18 @@
-
 import { api } from "./api";
 
 import type { Product } from "../data/products";
 
-import type {
-  Category,
-  ProductQuery,
-  ProductPage,
-} from "../types/api";
+import type { Category, ProductQuery, ProductPage } from "../types/api";
+
+// Dữ liệu thêm và cập nhật sách
+export type ProductInput = {
+  name: string;
+  price: number;
+  stock: number;
+  categoryId: number;
+  image: string;
+  description: string;
+};
 
 // 1. Lấy danh sách sách có phân trang
 export async function getProducts(
@@ -23,9 +28,7 @@ export async function getProducts(
 }
 
 // 2. Lấy toàn bộ danh mục
-export async function getCategories(
-  signal?: AbortSignal,
-): Promise<Category[]> {
+export async function getCategories(signal?: AbortSignal): Promise<Category[]> {
   const res = await api.get<Category[]>("/categories", {
     signal,
   });
@@ -46,9 +49,7 @@ export async function getProductById(
 }
 
 // 4. Lấy toàn bộ sách từ các trang API
-export async function getAllProducts(
-  signal?: AbortSignal,
-): Promise<Product[]> {
+export async function getAllProducts(signal?: AbortSignal): Promise<Product[]> {
   const first = await getProducts(
     {
       page: 1,
@@ -74,4 +75,42 @@ export async function getAllProducts(
   }
 
   return products;
+}
+
+// =====================================
+// API QUẢN TRỊ SẢN PHẨM - ADMIN
+// =====================================
+
+// 5. Thêm sách
+export async function createProduct(input: ProductInput): Promise<Product> {
+  const res = await api.post<Product>("/products", input);
+
+  return res.data;
+}
+
+// 6. Cập nhật thông tin sách
+export async function updateProduct(
+  id: number,
+  input: Partial<ProductInput>,
+): Promise<Product> {
+  const res = await api.put<Product>(`/products/${id}`, input);
+
+  return res.data;
+}
+
+// 7. Cập nhật tồn kho
+export async function updateProductStock(
+  id: number,
+  stock: number,
+): Promise<Product> {
+  const res = await api.patch<Product>(`/products/${id}/stock`, {
+    stock,
+  });
+
+  return res.data;
+}
+
+// 8. Xóa sách
+export async function deleteProduct(id: number): Promise<void> {
+  await api.delete(`/products/${id}`);
 }

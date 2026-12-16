@@ -6,6 +6,7 @@ import { useCart } from "../hooks/useCart";
 import { createOrder } from "../services/orderService";
 import { getErrorMessage } from "../services/api";
 import { formatPrice } from "../utils/format";
+import { useAuth } from "../hooks/useAuth";
 
 type FormData = {
   customerName: string;
@@ -15,10 +16,12 @@ type FormData = {
 
 export default function CheckoutPage() {
   const { items, total, clear } = useCart();
+  const { user } = useAuth();
+
   const navigate = useNavigate();
 
   const [form, setForm] = useState<FormData>({
-    customerName: "",
+    customerName: user?.fullName ?? "",
     phone: "",
     address: "",
   });

@@ -1,9 +1,23 @@
 import axios from "axios";
 
-// Axios Instance dùng chung cho toàn bộ ứng dụng
+// Khóa lưu JWT của Marcus Bookstore
+export const TOKEN_KEY = "marcus-bookstore-token";
+
+// Axios Instance dùng chung
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   timeout: 10000,
+});
+
+// Tự động gắn JWT vào HTTP Request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY);
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
 });
 
 // Chuyển lỗi API thành thông báo dễ hiểu
@@ -26,7 +40,7 @@ export function getErrorMessage(err: unknown): string {
       return "Không kết nối được máy chủ. Back-end đã chạy chưa?";
     }
 
-    // Yêu cầu vượt thời gian chờ
+    // Request vượt quá thời gian chờ
     if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") {
       return "Máy chủ phản hồi quá lâu. Vui lòng thử lại.";
     }
