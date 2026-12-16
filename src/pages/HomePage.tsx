@@ -12,16 +12,24 @@ import type { Category, ProductPage, ProductSort } from "../types/api";
 import type { SortOrder } from "../utils/product";
 
 import { groupByCategory } from "../utils/product";
+
 import {
   getProducts,
   getCategories,
   getAllProducts,
 } from "../services/productService";
+
 import { getErrorMessage } from "../services/api";
 import { useDebounce } from "../hooks/useDebounce";
 
 type Props = {
   catalogueOnly?: boolean;
+};
+
+type CatalogueResult = {
+  key: string;
+  data: ProductPage | null;
+  error: string;
 };
 
 const FEATURED_LIMIT = 6;
@@ -31,41 +39,143 @@ const CHEAP_PRICE = 100000;
 const LOW_STOCK_LIMIT = 4;
 const LOW_STOCK_THRESHOLD = 5;
 
+// Kiểm tra tham số số nguyên dương trên URL
+function parsePositiveInt(value: string | null) {
+  if (!value || !/^\d+$/.test(value)) {
+    return undefined;
+  }
+
+  const number = Number(value);
+
+  return Number.isSafeInteger(number) && number > 0 && number <= 2147483647
+    ? number
+    : undefined;
+}
+
 export default function HomePage({ catalogueOnly = false }: Props) {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const collection = catalogueOnly ? searchParams.get("collection") : null;
 
   const isCheapCollection = collection === "under-100k";
+
   const isLowStockCollection = collection === "low-stock";
+
   const hasCollection = isCheapCollection || isLowStockCollection;
 
-  // Dữ liệu tổng quan dành cho các bộ sưu tập
+  // Dữ liệu tổng quan
   const [products, setProducts] = useState<Product[]>([]);
+
   const [categories, setCategories] = useState<Category[]>([]);
+
   const [initialLoading, setInitialLoading] = useState(true);
+
   const [initialError, setInitialError] = useState("");
 
-  // Dữ liệu danh sách phân trang từ Backend
-  const [data, setData] = useState<ProductPage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // Kết quả truy vấn danh sách sách
+  const [result, setResult] = useState<CatalogueResult | null>(null);
 
-  // Bộ lọc
-  const [keyword, setKeyword] = useState("");
-  const [category, setCategory] = useState("");
-  const [sort, setSort] = useState<SortOrder | "">("");
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  // ========================================
+  // BTVN 1 - Đọc bộ lọc trực tiếp từ URL
+  // ========================================
+
+  const keyword = searchParams.get("keyword") ?? "";
+
+  const categoryId = parsePositiveInt(searchParams.get("categoryId"));
+
+  const category = categories.find((c) => c.id === categoryId)?.name ?? "";
+
+  const rawSort = searchParams.get("sort");
+
+  const sort: SortOrder | "" =
+    rawSort === "price_asc" ? "asc" : rawSort === "price_desc" ? "desc" : "";
+
+  const inStockOnly = searchParams.get("inStock") === "1";
+
+  const page = parsePositiveInt(searchParams.get("page")) ?? 1;
 
   const debouncedKeyword = useDebounce(keyword, 400);
 
+  // Cập nhật tham số và bảo toàn bộ lọc khác
+  const updateParams = (
+    changes: Record<string, string | undefined>,
+    resetPage = true,
+    replace = false,
+  ) => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+
+        if (resetPage) {
+          next.delete("page");
+        }
+
+        for (const [key, value] of Object.entries(changes)) {
+          if (value === undefined || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+
+        return next;
+      },
+      { replace },
+    );
+  };
+
+  // Cập nhật từ khóa tìm kiếm
+  const setKeyword = (value: string) => {
+    updateParams({ keyword: value || undefined }, true, true);
+  };
+
+  // Cập nhật danh mục
+  const setCategory = (value: string) => {
+    const selected = categories.find((c) => c.name === value);
+
+    updateParams({
+      categoryId: selected ? String(selected.id) : undefined,
+    });
+  };
+
+  // Cập nhật kiểu sắp xếp
+  const setSort = (value: SortOrder | "") => {
+    updateParams({
+      sort:
+        value === "asc"
+          ? "price_asc"
+          : value === "desc"
+            ? "price_desc"
+            : undefined,
+    });
+  };
+
+  // Cập nhật bộ lọc tồn kho
+  const setInStockOnly = (value: boolean) => {
+    updateParams({
+      inStock: value ? "1" : undefined,
+    });
+  };
+
+  // Chuyển trang, giữ nguyên bộ lọc
+  const setPage = (value: number) => {
+    updateParams(
+      {
+        page: value > 1 ? String(value) : undefined,
+      },
+      false,
+    );
+  };
+
   const isFiltering =
-    keyword.trim() !== "" || category !== "" || sort !== "" || inStockOnly;
+    keyword.trim() !== "" ||
+    categoryId !== undefined ||
+    sort !== "" ||
+    inStockOnly;
 
-  const showCatalogue = catalogueOnly || isFiltering;
+  const showCatalogue = catalogueOnly || isFiltering || page > 1;
 
-  // Lấy dữ liệu cho banner, carousel và danh mục
+  // Lấy dữ liệu tổng quan cho trang chủ
   useEffect(() => {
     const controller = new AbortController();
 
@@ -94,9 +204,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
     return () => controller.abort();
   }, []);
 
-  // Ánh xạ bộ lọc hiện tại sang tham số Backend
-  const categoryId = categories.find((item) => item.name === category)?.id;
-
+  // Ánh xạ kiểu sắp xếp sang Backend
   const apiSort: ProductSort =
     sort === "asc"
       ? "price_asc"
@@ -108,12 +216,25 @@ export default function HomePage({ catalogueOnly = false }: Props) {
             ? "stock_asc"
             : "newest";
 
-  // Quay về trang đầu khi đổi bộ sưu tập
-  useEffect(() => {
-    setPage(1);
-  }, [collection, catalogueOnly]);
+  // Khóa nhận diện truy vấn hiện tại
+  const requestKey = JSON.stringify([
+    debouncedKeyword.trim(),
+    categoryId,
+    apiSort,
+    page,
+    inStockOnly,
+    isCheapCollection,
+    isLowStockCollection,
+  ]);
 
-  // Backend thực hiện tìm kiếm, lọc, sắp xếp, phân trang
+  // Xác định trạng thái tải từ kết quả truy vấn
+  const loading = keyword !== debouncedKeyword || result?.key !== requestKey;
+
+  const data = loading ? null : (result?.data ?? null);
+
+  const error = loading ? "" : (result?.error ?? "");
+
+  // Backend xử lý lọc, tìm kiếm và phân trang
   useEffect(() => {
     if (
       initialLoading ||
@@ -126,36 +247,39 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
     const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
-
     getProducts(
       {
         keyword: debouncedKeyword.trim() || undefined,
+
         categoryId,
         sort: apiSort,
         page,
         limit: PAGE_SIZE,
+
         maxPrice: isCheapCollection ? CHEAP_PRICE - 1 : undefined,
+
         minStock: inStockOnly || isLowStockCollection ? 1 : undefined,
+
         maxStock: isLowStockCollection ? LOW_STOCK_THRESHOLD : undefined,
       },
       controller.signal,
     )
-      .then((result) => {
+      .then((response) => {
         if (!controller.signal.aborted) {
-          setData(result);
+          setResult({
+            key: requestKey,
+            data: response,
+            error: "",
+          });
         }
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setError(getErrorMessage(err));
-          setData(null);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
+          setResult({
+            key: requestKey,
+            data: null,
+            error: getErrorMessage(err),
+          });
         }
       });
 
@@ -172,14 +296,30 @@ export default function HomePage({ catalogueOnly = false }: Props) {
     inStockOnly,
     isCheapCollection,
     isLowStockCollection,
+    requestKey,
   ]);
 
-  // Đổi bộ lọc thì quay về trang 1
-  const changeFilter = (fn: () => void) => {
-    fn();
-    setPage(1);
-    setLoading(true);
-  };
+  // Xử lý số trang vượt quá tổng số trang
+  useEffect(() => {
+    if (!showCatalogue || !data || page <= data.totalPages) {
+      return;
+    }
+
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+
+        if (data.totalPages <= 1) {
+          next.delete("page");
+        } else {
+          next.set("page", String(data.totalPages));
+        }
+
+        return next;
+      },
+      { replace: true },
+    );
+  }, [data, page, showCatalogue, setSearchParams]);
 
   if (initialLoading) {
     return <p className="container status">Đang tải danh sách sách...</p>;
@@ -193,7 +333,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
   const categoryCounts = groupByCategory(products);
 
-  // Các bộ sưu tập riêng của Marcus Bookstore
+  // Giữ nguyên các bộ sưu tập Marcus Bookstore
   const featuredProducts = products
     .filter((p) => p.stock > 0)
     .slice(0, FEATURED_LIMIT);
@@ -218,7 +358,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
         categories={categoryNames}
         categoryCounts={categoryCounts}
         selectedCategory={category}
-        onCategoryChange={(value) => changeFilter(() => setCategory(value))}
+        onCategoryChange={setCategory}
       />
 
       <SearchBar
@@ -227,10 +367,10 @@ export default function HomePage({ catalogueOnly = false }: Props) {
         sort={sort}
         categories={categoryNames}
         inStockOnly={inStockOnly}
-        onKeywordChange={(value) => changeFilter(() => setKeyword(value))}
-        onCategoryChange={(value) => changeFilter(() => setCategory(value))}
-        onSortChange={(value) => changeFilter(() => setSort(value))}
-        onInStockChange={(value) => changeFilter(() => setInStockOnly(value))}
+        onKeywordChange={setKeyword}
+        onCategoryChange={setCategory}
+        onSortChange={setSort}
+        onInStockChange={setInStockOnly}
       />
 
       {showCatalogue ? (
@@ -246,7 +386,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
           }
           items={data?.items ?? []}
           pageSize={PAGE_SIZE}
-          loading={loading || keyword !== debouncedKeyword}
+          loading={loading}
           error={error}
           serverPagination={{
             page: data?.page ?? page,
