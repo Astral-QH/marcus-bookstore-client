@@ -38,3 +38,16 @@ export async function getMe(signal?: AbortSignal): Promise<User> {
 
   return res.data;
 }
+
+// 4. Đổi mật khẩu
+export async function changePassword(
+  oldPassword: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  const res = await api.put<{ message: string }>("/auth/password", {
+    oldPassword,
+    newPassword,
+  });
+
+  return res.data;
+}

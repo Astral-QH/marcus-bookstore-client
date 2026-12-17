@@ -17,6 +17,7 @@ import RegisterPage from "./pages/RegisterPage";
 import MyOrdersPage from "./pages/MyOrdersPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
 import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
+import ChangePasswordPage from "./pages/ChangePasswordPage";
 
 import "./App.css";
 
@@ -85,6 +86,15 @@ function App() {
           element={
             <ProtectedRoute role="admin">
               <AdminOrdersPage />
+            </ProtectedRoute>
+          }
+        />
+        {/* BTVN 2 - Đổi mật khẩu */}
+        <Route
+          path="change-password"
+          element={
+            <ProtectedRoute>
+              <ChangePasswordPage />
             </ProtectedRoute>
           }
         />

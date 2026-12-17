@@ -2487,3 +2487,13 @@ main > .book-carousel + .category-section {
     margin-left: 0;
   }
 }
+/* Lab 8 - BTVN 2 */
+
+.auth-success {
+  padding: 12px;
+  border-left: 3px solid #356b43;
+  background: #e5eee6;
+  color: #356b43;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

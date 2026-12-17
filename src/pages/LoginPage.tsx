@@ -10,6 +10,8 @@ export default function LoginPage() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const successMessage =
+    typeof location.state?.message === "string" ? location.state.message : "";
 
   // Xác định trang cần quay lại sau khi đăng nhập
   const requestedPath: unknown = location.state?.from;
@@ -65,7 +67,11 @@ export default function LoginPage() {
           <h1>Đăng nhập</h1>
           <p>Chào mừng bạn trở lại.</p>
         </div>
-
+        {successMessage && (
+          <p className="auth-success" role="status">
+            {successMessage}
+          </p>
+        )}
         <label>
           Email
           <input
