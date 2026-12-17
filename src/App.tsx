@@ -16,6 +16,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import MyOrdersPage from "./pages/MyOrdersPage";
 import AdminProductsPage from "./pages/admin/AdminProductsPage";
+import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 
 import "./App.css";
 
@@ -78,7 +79,15 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+        {/* BTVN 1 - Quản trị đơn hàng */}
+        <Route
+          path="admin/orders"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminOrdersPage />
+            </ProtectedRoute>
+          }
+        />
         {/* Trang không tồn tại */}
         <Route path="*" element={<NotFoundPage />} />
       </Route>

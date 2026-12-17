@@ -2407,3 +2407,83 @@ main > .book-carousel + .category-section {
     max-width: 70%;
   }
 }
+/* Lab 8 - BTVN 1: Admin Orders */
+
+.admin-orders-page {
+  min-height: 55vh;
+}
+
+.admin-orders-toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  background: var(--field);
+}
+
+.admin-orders-toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.admin-orders-toolbar select {
+  min-width: 180px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.admin-orders-toolbar select:focus {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+
+.admin-orders-count {
+  margin-left: auto;
+  align-self: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-orders-table {
+  min-width: 1000px;
+  margin-top: 24px;
+}
+
+.admin-orders-table td:nth-child(2) {
+  min-width: 150px;
+  white-space: normal;
+}
+
+.admin-orders-table .admin-actions {
+  flex-wrap: nowrap;
+}
+
+.admin-orders-table .btn {
+  font-size: 12px;
+  padding: 8px 12px;
+}
+
+.admin-orders-table .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .admin-orders-toolbar label,
+  .admin-orders-toolbar select {
+    width: 100%;
+  }
+
+  .admin-orders-count {
+    margin-left: 0;
+  }
+}

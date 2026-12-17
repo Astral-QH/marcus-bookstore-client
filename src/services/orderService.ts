@@ -39,3 +39,31 @@ export async function getMyOrders(
 
   return res.data;
 }
+// Thông tin đơn hàng dành cho quản trị viên
+export type AdminOrderSummary = OrderSummary & {
+  userId: number | null;
+  customerName: string;
+};
+
+// 4. Lấy toàn bộ đơn hàng - Admin
+export async function getAdminOrders(
+  status?: OrderStatus,
+  signal?: AbortSignal,
+): Promise<AdminOrderSummary[]> {
+  const res = await api.get<AdminOrderSummary[]>("/orders", {
+    params: status ? { status } : undefined,
+    signal,
+  });
+
+  return res.data;
+}
+
+// 5. Cập nhật trạng thái đơn hàng - Admin
+export async function updateOrderStatus(
+  id: number,
+  status: OrderStatus,
+): Promise<Order> {
+  const res = await api.patch<Order>(`/orders/${id}/status`, { status });
+
+  return res.data;
+}
