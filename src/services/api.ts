@@ -20,6 +20,36 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Tự đăng xuất khi phiên đăng nhập không còn hợp lệ
+api.interceptors.response.use(
+  (response) => response,
+
+  (error: unknown) => {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      const url = error.config?.url;
+
+      const token = localStorage.getItem(TOKEN_KEY);
+      const authorization = error.config?.headers?.get("Authorization");
+
+      const isAuthRequest = url === "/auth/login" || url === "/auth/register";
+
+      if (
+        status === 401 &&
+        !isAuthRequest &&
+        token &&
+        authorization === `Bearer ${token}`
+      ) {
+        localStorage.removeItem(TOKEN_KEY);
+
+        window.location.replace("/login?expired=1");
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
+
 // Chuyển lỗi API thành thông báo dễ hiểu
 export function getErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {

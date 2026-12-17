@@ -10,7 +10,7 @@ import type { AuthContextValue } from "./auth-context";
 
 import * as authService from "../services/authService";
 
-import { TOKEN_KEY } from "../services/api";
+import { TOKEN_KEY, getErrorMessage } from "../services/api";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Thông tin người dùng hiện tại
@@ -20,6 +20,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(() =>
     Boolean(localStorage.getItem(TOKEN_KEY)),
   );
+
+  const [restoreError, setRestoreError] = useState("");
 
   // Quản lý request khôi phục phiên
   const restoreRef = useRef<AbortController | null>(null);
@@ -43,13 +45,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(account);
       })
 
-      .catch(() => {
-        if (controller.signal.aborted) return;
-
-        // Phiên đăng nhập không thể khôi phục
-        localStorage.removeItem(TOKEN_KEY);
+      .catch((err: unknown) => {
+        if (
+          controller.signal.aborted ||
+          localStorage.getItem(TOKEN_KEY) !== token
+        ) {
+          return;
+        }
 
         setUser(null);
+        setRestoreError(getErrorMessage(err));
       })
 
       .finally(() => {
@@ -116,6 +121,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register,
     logout,
   };
+
+  if (restoreError) {
+  return (
+    <section className="container auth-page">
+      <div className="auth-form">
+        <div className="auth-heading">
+          <h1>Không thể xác minh phiên đăng nhập</h1>
+        </div>
+
+        <p className="auth-error" role="alert">
+          {restoreError}
+        </p>
+
+        <button
+          className="btn auth-submit"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          Thử lại
+        </button>
+
+        <button
+          className="btn auth-submit"
+          type="button"
+          onClick={() => {
+            logout();
+            window.location.replace("/login");
+          }}
+        >
+          Đăng xuất
+        </button>
+      </div>
+    </section>
+  );
+}
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

@@ -10,6 +10,8 @@ export default function LoginPage() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const sessionExpired =
+    new URLSearchParams(location.search).get("expired") === "1";
   const successMessage =
     typeof location.state?.message === "string" ? location.state.message : "";
 
@@ -67,6 +69,12 @@ export default function LoginPage() {
           <h1>Đăng nhập</h1>
           <p>Chào mừng bạn trở lại.</p>
         </div>
+        {sessionExpired && (
+          <p className="auth-error" role="alert">
+            Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập
+            lại.
+          </p>
+        )}
         {successMessage && (
           <p className="auth-success" role="status">
             {successMessage}
