@@ -1,3 +1,6 @@
+import { useAuth } from "../hooks/useAuth";
+import { Icon } from "./AdminIcon";
+import { Heart } from "../pages/Personal";
 import { Link } from "react-router";
 
 import type { Product } from "../data/products";
@@ -9,6 +12,7 @@ type Props = {
 };
 
 export default function ProductCard({ product }: Props) {
+  const { user, loading: restoring } = useAuth();
   const { add, items, notification } = useCart();
 
   const outOfStock = product.stock <= 0;
@@ -21,16 +25,20 @@ export default function ProductCard({ product }: Props) {
   // Phản hồi khi sản phẩm vừa được thêm
   const justAdded = notification?.product.id === product.id;
 
+  const label = outOfStock
+    ? "Hết hàng"
+    : justAdded
+      ? "Đã thêm"
+      : reachedStockLimit
+        ? "Đã đạt giới hạn tồn kho"
+        : "Thêm vào giỏ";
   return (
     <div className="product-card">
       <Link to={`/products/${product.id}`} className="product-image">
         {outOfStock && <span className="out-of-stock">Hết hàng</span>}
 
         <img
-          src={
-            product.image ||
-            "https://placehold.co/400x600?text=Marcus+Bookstore"
-          }
+          src={product.image || "/favicon.svg"}
           alt={product.name}
           loading="lazy"
         />
@@ -43,22 +51,26 @@ export default function ProductCard({ product }: Props) {
           <h3>{product.name}</h3>
         </Link>
 
+        {product.rating && (
+          <small>
+            {Number(product.rating).toFixed(1)} ★ ({product.reviewCount})
+          </small>
+        )}
+        <Heart id={product.id} />
         <p className="product-price">{formatPrice(product.price)}</p>
 
-        <button
-          type="button"
-          className={`btn${justAdded ? " btn-added" : ""}`}
-          disabled={outOfStock || reachedStockLimit}
-          onClick={() => add(product)}
-        >
-          {outOfStock
-            ? "Hết hàng"
-            : justAdded
-              ? "Đã thêm"
-              : reachedStockLimit
-                ? "Đã đạt giới hạn tồn kho"
-                : "Thêm vào giỏ"}
-        </button>
+        {!restoring && (!user || user.role === "customer") && (
+          <button
+            type="button"
+            className="buy-book"
+            title={label}
+            aria-label={label + " · " + product.name}
+            disabled={outOfStock || reachedStockLimit}
+            onClick={() => add(product)}
+          >
+            <Icon name={justAdded ? "check" : "bag"} size={18} />
+          </button>
+        )}
       </div>
     </div>
   );

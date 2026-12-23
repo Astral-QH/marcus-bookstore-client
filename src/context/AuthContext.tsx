@@ -10,7 +10,7 @@ import type { AuthContextValue } from "./auth-context";
 
 import * as authService from "../services/authService";
 
-import { TOKEN_KEY, getErrorMessage } from "../services/api";
+import { api, TOKEN_KEY, getErrorMessage } from "../services/api";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Thông tin người dùng hiện tại
@@ -26,6 +26,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Quản lý request khôi phục phiên
   const restoreRef = useRef<AbortController | null>(null);
 
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === TOKEN_KEY && event.newValue !== event.oldValue)
+        location.reload();
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
   // 1. Khôi phục phiên khi tải lại trang
   useEffect(() => {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -86,8 +94,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   // 3. Đăng nhập
-  async function login(email: string, password: string): Promise<User> {
-    const response = await authService.login(email, password);
+  async function login(
+    email: string,
+    password: string,
+    management = false,
+  ): Promise<User> {
+    const response = await authService.login(email, password, management);
 
     return saveSession(response);
   }
@@ -107,6 +119,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   function logout() {
     restoreRef.current?.abort();
 
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token)
+      void fetch(
+        String(api.defaults.baseURL).replace(/\/$/, "") + "/auth/logout",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token },
+          keepalive: true,
+        },
+      ).catch(() => {});
     localStorage.removeItem(TOKEN_KEY);
 
     setUser(null);
@@ -123,39 +145,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   if (restoreError) {
-  return (
-    <section className="container auth-page">
-      <div className="auth-form">
-        <div className="auth-heading">
-          <h1>Không thể xác minh phiên đăng nhập</h1>
+    return (
+      <section className="container auth-page">
+        <div className="auth-form">
+          <div className="auth-heading">
+            <h1>Không thể xác minh phiên đăng nhập</h1>
+          </div>
+
+          <p className="auth-error" role="alert">
+            {restoreError}
+          </p>
+
+          <button
+            className="btn auth-submit"
+            type="button"
+            onClick={() => window.location.reload()}
+          >
+            Thử lại
+          </button>
+
+          <button
+            className="btn auth-submit"
+            type="button"
+            onClick={() => {
+              logout();
+              window.location.replace(
+                location.pathname.startsWith("/admin")
+                  ? "/admin/login"
+                  : "/login",
+              );
+            }}
+          >
+            Đăng xuất
+          </button>
         </div>
-
-        <p className="auth-error" role="alert">
-          {restoreError}
-        </p>
-
-        <button
-          className="btn auth-submit"
-          type="button"
-          onClick={() => window.location.reload()}
-        >
-          Thử lại
-        </button>
-
-        <button
-          className="btn auth-submit"
-          type="button"
-          onClick={() => {
-            logout();
-            window.location.replace("/login");
-          }}
-        >
-          Đăng xuất
-        </button>
-      </div>
-    </section>
-  );
-}
+      </section>
+    );
+  }
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

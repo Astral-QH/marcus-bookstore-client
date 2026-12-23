@@ -6,11 +6,15 @@ import type { AuthResponse, User } from "../types/auth";
 export async function login(
   email: string,
   password: string,
+  management = false,
 ): Promise<AuthResponse> {
-  const res = await api.post<AuthResponse>("/auth/login", {
-    email,
-    password,
-  });
+  const res = await api.post<AuthResponse>(
+    management ? "/auth/admin/login" : "/auth/login",
+    {
+      email,
+      password,
+    },
+  );
 
   return res.data;
 }

@@ -48,12 +48,15 @@ export default function ChangePasswordPage() {
       logout();
 
       // Yêu cầu người dùng đăng nhập lại
-      navigate("/login", {
-        replace: true,
-        state: {
-          message: "Đổi mật khẩu thành công. Vui lòng đăng nhập lại.",
+      navigate(
+        location.pathname.startsWith("/admin") ? "/admin/login" : "/login",
+        {
+          replace: true,
+          state: {
+            message: "Đổi mật khẩu thành công. Vui lòng đăng nhập lại.",
+          },
         },
-      });
+      );
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

@@ -1,10 +1,15 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { useCart } from "../hooks/useCart";
 import { formatPrice } from "../utils/format";
 
 export default function CartPage() {
-  const { items, count, total, changeQuantity, remove, clear } = useCart();
+  const { items, changeQuantity, remove, clear } = useCart();
 
+  const [excluded, set] = useState<number[]>([]);
+  const selected = items.filter((i) => !excluded.includes(i.product.id));
+  const count = selected.reduce((n, i) => n + i.quantity, 0),
+    total = selected.reduce((n, i) => n + i.quantity * i.product.price, 0);
   if (items.length === 0) {
     return (
       <section className="container">
@@ -46,6 +51,18 @@ export default function CartPage() {
               {items.map(({ product, quantity }) => (
                 <tr key={product.id}>
                   <td>
+                    <input
+                      aria-label={"Chọn " + product.name}
+                      type="checkbox"
+                      checked={!excluded.includes(product.id)}
+                      onChange={(e) =>
+                        set(
+                          e.target.checked
+                            ? excluded.filter((x) => x !== product.id)
+                            : [...excluded, product.id],
+                        )
+                      }
+                    />
                     <Link to={`/products/${product.id}`} className="cart-book">
                       <img
                         src={product.image}
@@ -127,9 +144,18 @@ export default function CartPage() {
             <strong>{formatPrice(total)}</strong>
           </div>
 
-          <Link to="/checkout" className="btn">
-            Đặt hàng
-          </Link>
+          {count ? (
+            <Link
+              to={
+                "/checkout?ids=" + selected.map((i) => i.product.id).join(",")
+              }
+              className="btn"
+            >
+              Đặt hàng
+            </Link>
+          ) : (
+            <p>Chọn sách để đặt hàng.</p>
+          )}
         </div>
       </div>
     </section>

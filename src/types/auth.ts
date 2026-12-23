@@ -1,4 +1,4 @@
-export type UserRole = "customer" | "admin";
+export type UserRole = "customer" | "admin" | "order_staff" | "inventory_staff";
 
 // Thông tin công khai của người dùng
 export type User = {

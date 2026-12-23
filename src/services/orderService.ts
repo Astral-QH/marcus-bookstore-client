@@ -41,6 +41,7 @@ export async function getMyOrders(
 }
 // Thông tin đơn hàng dành cho quản trị viên
 export type AdminOrderSummary = OrderSummary & {
+  cancelRequested: number;
   userId: number | null;
   customerName: string;
 };
@@ -48,10 +49,11 @@ export type AdminOrderSummary = OrderSummary & {
 // 4. Lấy toàn bộ đơn hàng - Admin
 export async function getAdminOrders(
   status?: OrderStatus,
+  page = 1,
   signal?: AbortSignal,
 ): Promise<AdminOrderSummary[]> {
   const res = await api.get<AdminOrderSummary[]>("/orders", {
-    params: status ? { status } : undefined,
+    params: { status, page },
     signal,
   });
 

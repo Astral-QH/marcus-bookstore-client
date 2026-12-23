@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Banner from "./Banner";
 import { Link } from "react-router";
 
 import type { Product } from "../data/products";
@@ -7,7 +8,17 @@ type Props = {
   products: Product[];
 };
 
+import { Icon } from "./AdminIcon";
 const SLIDES = [
+  {
+    label: "Marcus Bookstore",
+    title: "Mở trang sách,",
+    description: "mở thế giới mới.",
+    button: "Khám phá tủ sách",
+    to: "/products",
+    bookIds: [6, 2, 3],
+    theme: "marcus",
+  },
   {
     id: 1,
     label: "Marcus Selection · 01",
@@ -43,9 +54,7 @@ const SLIDES = [
 export default function BookCarousel({ products }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const [playing, setPlaying] = useState(
-    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  const [playing, setPlaying] = useState(false);
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -80,7 +89,7 @@ export default function BookCarousel({ products }: Props) {
 
   return (
     <section
-      className="container book-carousel"
+      className={"container showcase " + activeSlide.theme}
       aria-label="Bộ sưu tập sách nổi bật"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -91,85 +100,42 @@ export default function BookCarousel({ products }: Props) {
         }
       }}
     >
-      <div className={`book-carousel-panel ${activeSlide.theme}`}>
-        <div
-          key={activeSlide.id}
-          className="book-carousel-slide"
-          aria-live={shouldRotate ? "off" : "polite"}
+      <Banner {...activeSlide} />
+      <div className="display-books">
+        {(books.length ? books : products.slice(0, 3)).map((b) => (
+          <Link key={b.id} to={"/products/" + b.id}>
+            <img alt={b.name} src={b.image || "/favicon.svg"} />
+          </Link>
+        ))}
+        <i aria-hidden="true">✦</i>
+        <i aria-hidden="true">✧</i>
+        <i aria-hidden="true">✦</i>
+      </div>
+      <div className="slide-controls">
+        <button aria-label="Trước" onClick={previousSlide}>
+          <Icon name="next" size={16} />
+        </button>
+        {SLIDES.map((s, i) => (
+          <button
+            key={s.theme}
+            aria-label={s.title}
+            aria-current={i === activeIndex}
+            onClick={() => setActiveIndex(i)}
+          />
+        ))}
+        <button aria-label="Sau" onClick={nextSlide}>
+          <Icon name="next" size={16} />
+        </button>
+        <button
+          aria-label={playing ? "Dừng tự động chuyển" : "Tự động chuyển"}
+          onClick={() => {
+            setHovered(false);
+            setFocused(false);
+            setPlaying(!playing);
+          }}
         >
-          <div className="book-carousel-content">
-            <span className="book-carousel-label">{activeSlide.label}</span>
-
-            <h2>{activeSlide.title}</h2>
-
-            <p>{activeSlide.description}</p>
-
-            <Link to={activeSlide.to} className="book-carousel-link">
-              {activeSlide.button}
-              <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-
-          <div className="book-carousel-covers">
-            {books.map((book) => (
-              <Link
-                key={book.id}
-                to={`/products/${book.id}`}
-                className="book-carousel-cover"
-              >
-                <img src={book.image} alt={book.name} loading="lazy" />
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        <div className="book-carousel-controls">
-          <button
-            type="button"
-            className="book-carousel-arrow"
-            onClick={previousSlide}
-            aria-label="Slide trước"
-          >
-            ‹
-          </button>
-
-          <div className="book-carousel-dots">
-            {SLIDES.map((slide, index) => (
-              <button
-                key={slide.id}
-                type="button"
-                className={`book-carousel-dot${
-                  index === activeIndex ? " active" : ""
-                }`}
-                onClick={() => setActiveIndex(index)}
-                aria-label={`Chuyển đến slide ${index + 1}`}
-                aria-current={index === activeIndex ? "true" : undefined}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="book-carousel-arrow"
-            onClick={nextSlide}
-            aria-label="Slide tiếp theo"
-          >
-            ›
-          </button>
-
-          <button
-            type="button"
-            className="book-carousel-play"
-            onClick={() => setPlaying((prev) => !prev)}
-            aria-label={
-              playing
-                ? "Tạm dừng tự động chuyển slide"
-                : "Bật tự động chuyển slide"
-            }
-          >
-            {playing ? "Ⅱ" : "▷"}
-          </button>
-        </div>
+          {playing ? "Ⅱ" : "▷"}
+        </button>
       </div>
     </section>
   );

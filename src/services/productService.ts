@@ -8,7 +8,12 @@ import type { Category, ProductQuery, ProductPage } from "../types/api";
 export type ProductInput = {
   name: string;
   price: number;
-  stock: number;
+  stock?: number;
+  active: boolean;
+  isbn: string | null;
+  publisherId: number | null;
+  publishedYear: number | null;
+  authorIds: number[];
   categoryId: number;
   image: string;
   description: string;
@@ -48,39 +53,6 @@ export async function getProductById(
   return res.data;
 }
 
-// 4. Lấy toàn bộ sách từ các trang API
-export async function getAllProducts(signal?: AbortSignal): Promise<Product[]> {
-  const first = await getProducts(
-    {
-      page: 1,
-      limit: 50,
-      sort: "id_asc",
-    },
-    signal,
-  );
-
-  const products = [...first.items];
-
-  for (let page = 2; page <= first.totalPages; page++) {
-    const result = await getProducts(
-      {
-        page,
-        limit: 50,
-        sort: "id_asc",
-      },
-      signal,
-    );
-
-    products.push(...result.items);
-  }
-
-  return products;
-}
-
-// =====================================
-// API QUẢN TRỊ SẢN PHẨM - ADMIN
-// =====================================
-
 // 5. Thêm sách
 export async function createProduct(input: ProductInput): Promise<Product> {
   const res = await api.post<Product>("/products", input);
@@ -94,18 +66,6 @@ export async function updateProduct(
   input: Partial<ProductInput>,
 ): Promise<Product> {
   const res = await api.put<Product>(`/products/${id}`, input);
-
-  return res.data;
-}
-
-// 7. Cập nhật tồn kho
-export async function updateProductStock(
-  id: number,
-  stock: number,
-): Promise<Product> {
-  const res = await api.patch<Product>(`/products/${id}/stock`, {
-    stock,
-  });
 
   return res.data;
 }

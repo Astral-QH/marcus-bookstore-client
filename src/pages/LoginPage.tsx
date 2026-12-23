@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { getErrorMessage } from "../services/api";
 
-export default function LoginPage() {
+export default function LoginPage({ management = false }) {
   const { user, loading, login } = useAuth();
 
   const navigate = useNavigate();
@@ -21,10 +21,13 @@ export default function LoginPage() {
   const from =
     typeof requestedPath === "string" &&
     requestedPath.startsWith("/") &&
+    requestedPath.startsWith("/admin") === management &&
     !requestedPath.startsWith("//") &&
     !requestedPath.includes("\\")
       ? requestedPath
-      : "/";
+      : management
+        ? "/admin"
+        : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,7 +44,7 @@ export default function LoginPage() {
     setError("");
 
     try {
-      await login(email.trim(), password);
+      await login(email.trim(), password, management);
 
       navigate(from, {
         replace: true,
@@ -58,7 +61,7 @@ export default function LoginPage() {
   }
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={user.role === "customer" ? "/" : "/admin"} replace />;
   }
 
   return (
@@ -66,7 +69,7 @@ export default function LoginPage() {
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-heading">
           <span className="auth-brand">Marcus Bookstore</span>
-          <h1>Đăng nhập</h1>
+          <h1>{management ? "Đăng nhập quản lý" : "Đăng nhập"}</h1>
           <p>Chào mừng bạn trở lại.</p>
         </div>
         {sessionExpired && (
@@ -116,8 +119,15 @@ export default function LoginPage() {
           {submitting ? "Đang đăng nhập..." : "Đăng nhập"}
         </button>
 
+        <Link to="/forgot">Quên mật khẩu?</Link>
         <p className="auth-switch">
-          Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
+          {management ? (
+            <Link to="/">Về cửa hàng</Link>
+          ) : (
+            <>
+              Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
+            </>
+          )}
         </p>
       </form>
     </section>

@@ -11,7 +11,7 @@ type Props = {
 
   // Không truyền role:
   // chỉ yêu cầu người dùng đăng nhập
-  role?: UserRole;
+  role?: UserRole | "management" | "shop";
 };
 
 export default function ProtectedRoute({ children, role }: Props) {
@@ -25,10 +25,11 @@ export default function ProtectedRoute({ children, role }: Props) {
   }
 
   // 2. Người dùng chưa đăng nhập
+  if (!user && role === "shop") return <>{children}</>;
   if (!user) {
     return (
       <Navigate
-        to="/login"
+        to={location.pathname.startsWith("/admin") ? "/admin/login" : "/login"}
         replace
         state={{
           from: location.pathname + location.search + location.hash,
@@ -38,7 +39,11 @@ export default function ProtectedRoute({ children, role }: Props) {
   }
 
   // 3. Kiểm tra quyền truy cập
-  if (role && user.role !== role) {
+  if (
+    role === "management"
+      ? user.role === "customer"
+      : user.role !== (role === "shop" ? "customer" : (role ?? "customer"))
+  ) {
     return (
       <p className="container status error" role="alert">
         Bạn không có quyền truy cập trang này.

@@ -1,14 +1,16 @@
+import { ShelfButton, Suggestions } from "./Reading";
+import { Reviews, Heart } from "./Personal";
+import { useAuth } from "../hooks/useAuth";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import type { Product } from "../data/products";
 
-import { getProductById, getProducts } from "../services/productService";
+import { getProductById } from "../services/productService";
 
 import { getErrorMessage } from "../services/api";
 import { formatPrice } from "../utils/format";
 import { useCart } from "../hooks/useCart";
-import ProductList from "../components/ProductList";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -18,16 +20,13 @@ export default function ProductDetailPage() {
 
 function ProductDetail({ id }: { id: number }) {
   const navigate = useNavigate();
+  const { user, loading: restoring } = useAuth();
   const { add, items } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
 
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [relatedError, setRelatedError] = useState("");
-  const [relatedLoading, setRelatedLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
 
   // Lấy chi tiết sách trực tiếp từ API
@@ -39,37 +38,14 @@ function ProductDetail({ id }: { id: number }) {
         if (controller.signal.aborted) return;
 
         setProduct(book);
+        document.title = book.name + " · Marcus Bookstore";
+        document
+          .querySelector('meta[name="description"]')
+          ?.setAttribute(
+            "content",
+            (book.description || book.name).slice(0, 160),
+          );
         setLoading(false);
-
-        // Lấy sách tương tự theo danh mục từ Backend
-        if (book.categoryId === undefined) {
-          setRelatedLoading(false);
-          return;
-        }
-
-        try {
-          const result = await getProducts(
-            {
-              categoryId: book.categoryId,
-              limit: 4,
-            },
-            controller.signal,
-          );
-
-          if (controller.signal.aborted) return;
-
-          setRelatedProducts(
-            result.items.filter((p) => p.id !== book.id).slice(0, 3),
-          );
-        } catch (err) {
-          if (!controller.signal.aborted) {
-            setRelatedError(getErrorMessage(err));
-          }
-        } finally {
-          if (!controller.signal.aborted) {
-            setRelatedLoading(false);
-          }
-        }
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -133,13 +109,7 @@ function ProductDetail({ id }: { id: number }) {
 
         <div className="detail">
           <div className="detail-cover">
-            <img
-              src={
-                product.image ||
-                "https://placehold.co/400x600?text=Marcus+Bookstore"
-              }
-              alt={product.name}
-            />
+            <img src={product.image || "/favicon.svg"} alt={product.name} />
           </div>
 
           <div className="detail-info">
@@ -149,49 +119,58 @@ function ProductDetail({ id }: { id: number }) {
             >
               {product.category}
             </Link>
-
             <h1>{product.name}</h1>
-
             <p className="product-price detail-price">
               {formatPrice(product.price)}
             </p>
-
+            <p>
+              {[
+                product.authors,
+                product.publisher,
+                product.publishedYear,
+                product.isbn && "ISBN " + product.isbn,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <Heart id={product.id} /> <ShelfButton id={product.id} />
             <p className="detail-description">{product.description}</p>
-
             <p className="detail-stock">Tồn kho: {product.stock} cuốn</p>
+            {!restoring && (!user || user.role === "customer") && (
+              <>
+                {quantityInCart > 0 && (
+                  <p className="detail-stock">
+                    Đã có trong giỏ: {quantityInCart} cuốn
+                  </p>
+                )}
 
-            {quantityInCart > 0 && (
-              <p className="detail-stock">
-                Đã có trong giỏ: {quantityInCart} cuốn
-              </p>
+                {product.stock === 0 ? (
+                  <span className="badge-out">Hết hàng</span>
+                ) : availableStock === 0 ? (
+                  <p>Đã đạt giới hạn tồn kho.</p>
+                ) : (
+                  <div className="detail-actions">
+                    <input
+                      type="number"
+                      aria-label="Số lượng sách"
+                      min={1}
+                      max={availableStock}
+                      value={quantity}
+                      onChange={(e) => setQuantity(Number(e.target.value))}
+                    />
+
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={!validQuantity}
+                      onClick={handleBuy}
+                    >
+                      Mua ngay
+                    </button>
+                  </div>
+                )}
+              </>
             )}
-
-            {product.stock === 0 ? (
-              <span className="badge-out">Hết hàng</span>
-            ) : availableStock === 0 ? (
-              <p>Đã đạt giới hạn tồn kho.</p>
-            ) : (
-              <div className="detail-actions">
-                <input
-                  type="number"
-                  aria-label="Số lượng sách"
-                  min={1}
-                  max={availableStock}
-                  value={quantity}
-                  onChange={(e) => setQuantity(Number(e.target.value))}
-                />
-
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={!validQuantity}
-                  onClick={handleBuy}
-                >
-                  Mua ngay
-                </button>
-              </div>
-            )}
-
             <Link to="/products" className="back-link">
               ← Tiếp tục xem sách
             </Link>
@@ -199,15 +178,8 @@ function ProductDetail({ id }: { id: number }) {
         </div>
       </section>
 
-      {/* Sách tương tự cùng danh mục */}
-      <div className="related-products">
-        <ProductList
-          title="Sách tương tự"
-          items={relatedProducts}
-          loading={relatedLoading}
-          error={relatedError}
-        />
-      </div>
+      <Reviews id={product.id} />
+      <Suggestions book={product.id} />
     </>
   );
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useSearchParams, useNavigate } from "react-router";
 
-import Banner from "../components/Banner";
+import { Suggestions, CoverSearch } from "./Reading";
+
 import BookCarousel from "../components/BookCarousel";
 import CategoryList from "../components/CategoryList";
 import SearchBar from "../components/SearchBar";
@@ -11,13 +12,9 @@ import type { Product } from "../data/products";
 import type { Category, ProductPage, ProductSort } from "../types/api";
 import type { SortOrder } from "../utils/product";
 
-import { groupByCategory } from "../utils/product";
+import { useData } from "../hooks/useData";
 
-import {
-  getProducts,
-  getCategories,
-  getAllProducts,
-} from "../services/productService";
+import { getProducts, getCategories } from "../services/productService";
 
 import { getErrorMessage } from "../services/api";
 import { useDebounce } from "../hooks/useDebounce";
@@ -53,6 +50,7 @@ function parsePositiveInt(value: string | null) {
 }
 
 export default function HomePage({ catalogueOnly = false }: Props) {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const collection = catalogueOnly ? searchParams.get("collection") : null;
@@ -85,6 +83,17 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
   const category = categories.find((c) => c.id === categoryId)?.name ?? "";
 
+  const collections = useData<{
+    categories: Record<string, number>;
+    cheap?: ProductPage;
+    low?: ProductPage;
+    skills?: ProductPage;
+  }>(catalogueOnly ? "/catalog/collections?counts=1" : "/catalog/collections");
+  const authors = useData<Category[]>("/catalog/authors");
+  const rating = parsePositiveInt(searchParams.get("rating"));
+  const authorId = parsePositiveInt(searchParams.get("authorId")),
+    minPrice = parsePositiveInt(searchParams.get("minPrice")),
+    maxPrice = parsePositiveInt(searchParams.get("maxPrice"));
   const rawSort = searchParams.get("sort");
 
   const sort: SortOrder | "" =
@@ -168,6 +177,7 @@ export default function HomePage({ catalogueOnly = false }: Props) {
   };
 
   const isFiltering =
+    Boolean(rating || authorId || minPrice || maxPrice || rawSort) ||
     keyword.trim() !== "" ||
     categoryId !== undefined ||
     sort !== "" ||
@@ -180,7 +190,11 @@ export default function HomePage({ catalogueOnly = false }: Props) {
     const controller = new AbortController();
 
     Promise.all([
-      getAllProducts(controller.signal),
+      catalogueOnly
+        ? Promise.resolve([])
+        : getProducts({ sort: "id_asc", limit: 18 }, controller.signal).then(
+            (r) => r.items,
+          ),
       getCategories(controller.signal),
     ])
       .then(([books, categoryData]) => {
@@ -202,22 +216,28 @@ export default function HomePage({ catalogueOnly = false }: Props) {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [catalogueOnly]);
 
   // Ánh xạ kiểu sắp xếp sang Backend
   const apiSort: ProductSort =
-    sort === "asc"
-      ? "price_asc"
-      : sort === "desc"
-        ? "price_desc"
-        : isCheapCollection
-          ? "price_asc"
-          : isLowStockCollection
-            ? "stock_asc"
-            : "newest";
+    rawSort === "sold"
+      ? "sold"
+      : sort === "asc"
+        ? "price_asc"
+        : sort === "desc"
+          ? "price_desc"
+          : isCheapCollection
+            ? "price_asc"
+            : isLowStockCollection
+              ? "stock_asc"
+              : "newest";
 
   // Khóa nhận diện truy vấn hiện tại
   const requestKey = JSON.stringify([
+    rating,
+    authorId,
+    minPrice,
+    maxPrice,
     debouncedKeyword.trim(),
     categoryId,
     apiSort,
@@ -256,7 +276,10 @@ export default function HomePage({ catalogueOnly = false }: Props) {
         page,
         limit: PAGE_SIZE,
 
-        maxPrice: isCheapCollection ? CHEAP_PRICE - 1 : undefined,
+        rating,
+        authorId,
+        minPrice,
+        maxPrice: isCheapCollection ? CHEAP_PRICE - 1 : maxPrice,
 
         minStock: inStockOnly || isLowStockCollection ? 1 : undefined,
 
@@ -285,6 +308,10 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
     return () => controller.abort();
   }, [
+    rating,
+    authorId,
+    minPrice,
+    maxPrice,
     initialLoading,
     initialError,
     showCatalogue,
@@ -331,48 +358,116 @@ export default function HomePage({ catalogueOnly = false }: Props) {
 
   const categoryNames = categories.map((item) => item.name);
 
-  const categoryCounts = groupByCategory(products);
+  const categoryCounts = collections.data?.categories ?? {};
 
   // Giữ nguyên các bộ sưu tập Marcus Bookstore
   const featuredProducts = products
     .filter((p) => p.stock > 0)
     .slice(0, FEATURED_LIMIT);
 
-  const cheapProducts = products
-    .filter((p) => p.price < CHEAP_PRICE)
-    .sort((a, b) => a.price - b.price || a.id - b.id);
-
-  const lowStockProducts = products
-    .filter((p) => p.stock > 0 && p.stock <= LOW_STOCK_THRESHOLD)
-    .sort((a, b) => a.stock - b.stock || a.id - b.id);
-
-  const lifeSkillsBooks = products.filter((p) => p.category === "Kỹ năng sống");
-
+  const cheapProducts = collections.data?.cheap?.items ?? [],
+    lowStockProducts = collections.data?.low?.items ?? [],
+    lifeSkillsBooks = collections.data?.skills?.items ?? [];
   return (
     <>
-      {!catalogueOnly && <Banner />}
+      {!showCatalogue && (
+        <>
+          <BookCarousel products={products} />
 
-      {!catalogueOnly && <BookCarousel products={products} />}
+          <CategoryList
+            categories={categoryNames}
+            categoryCounts={categoryCounts}
 
-      <CategoryList
-        categories={categoryNames}
-        categoryCounts={categoryCounts}
-        selectedCategory={category}
-        onCategoryChange={setCategory}
-      />
+            onCategoryChange={(name) =>
+              navigate(
+                "/products?categoryId=" +
+                  categories.find((c) => c.name === name)?.id,
+              )
+            }
+          />
+        </>
+      )}
+      {showCatalogue && (
+        <section className="container filters">
+          <div className="filter-title">
+            <h1>Tủ sách</h1>
+            <CoverSearch />
+          </div>
+          <SearchBar
+            keyword={keyword}
+            category={category}
+            sort={sort}
+            categories={categoryNames}
+            inStockOnly={inStockOnly}
+            onKeywordChange={setKeyword}
+            onCategoryChange={setCategory}
+            onSortChange={setSort}
+            onInStockChange={setInStockOnly}
+          />
 
-      <SearchBar
-        keyword={keyword}
-        category={category}
-        sort={sort}
-        categories={categoryNames}
-        inStockOnly={inStockOnly}
-        onKeywordChange={setKeyword}
-        onCategoryChange={setCategory}
-        onSortChange={setSort}
-        onInStockChange={setInStockOnly}
-      />
-
+          <div className="container rowwrap">
+            <select
+              aria-label="Điểm tối thiểu"
+              value={rating ?? ""}
+              onChange={(e) => updateParams({ rating: e.target.value })}
+            >
+              <option value="">Mọi đánh giá</option>
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option key={n} value={n}>
+                  {n} ★ trở lên
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Tác giả"
+              value={authorId ?? ""}
+              onChange={(e) => updateParams({ authorId: e.target.value })}
+            >
+              <option value="">Mọi tác giả</option>
+              {authors.data?.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            {["minPrice", "maxPrice"].map((key, i) => (
+              <input
+                key={key}
+                type="number"
+                min="0"
+                aria-label={i ? "Giá đến" : "Giá từ"}
+                placeholder={i ? "Giá đến" : "Giá từ"}
+                value={searchParams.get(key) ?? ""}
+                onChange={(e) =>
+                  updateParams({ [key]: e.target.value }, true, true)
+                }
+              />
+            ))}
+            <button
+              aria-pressed={rawSort === "newest"}
+              onClick={() => updateParams({ sort: "newest" })}
+            >
+              Mới nhất {rawSort === "newest" ? "✓" : ""}
+            </button>
+            <button
+              aria-pressed={rawSort === "sold"}
+              onClick={() =>
+                updateParams({ sort: rawSort === "sold" ? "" : "sold" })
+              }
+            >
+              Bán chạy {rawSort === "sold" ? "✓" : ""}
+            </button>
+            <button onClick={() => setSearchParams({})}>Bỏ lọc</button>
+            <datalist id="suggest">
+              {keyword &&
+                data?.items
+                  .slice(0, 6)
+                  .map((b) => <option key={b.id} value={b.name} />)}
+            </datalist>
+          </div>
+        </section>
+      )}
+      {collections.error && <p role="alert">{collections.error}</p>}
       {showCatalogue ? (
         <ProductList
           title={
@@ -411,16 +506,17 @@ export default function HomePage({ catalogueOnly = false }: Props) {
             title="Sách giá dưới 100.000 đ"
             items={cheapProducts.slice(0, CHEAP_LIMIT)}
             viewAllTo="/products?collection=under-100k"
-            viewAllLabel={`Xem tất cả ${cheapProducts.length} cuốn`}
+            viewAllLabel={`Xem tất cả ${collections.data?.cheap?.total ?? 0} cuốn`}
           />
 
+          <Suggestions />
           <ProductList title="Sách kỹ năng sống" items={lifeSkillsBooks} />
 
           <ProductList
             title="Sách sắp hết hàng"
             items={lowStockProducts.slice(0, LOW_STOCK_LIMIT)}
             viewAllTo="/products?collection=low-stock"
-            viewAllLabel={`Xem tất cả ${lowStockProducts.length} cuốn`}
+            viewAllLabel={`Xem tất cả ${collections.data?.low?.total ?? 0} cuốn`}
           />
         </>
       )}

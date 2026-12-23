@@ -19,6 +19,7 @@ export default function SearchBar(props: Props) {
       {/* Tìm kiếm sách */}
       <input
         type="text"
+        list="suggest"
         placeholder="Tìm sách có dấu hoặc không dấu..."
         aria-label="Tìm kiếm sách"
         value={props.keyword}

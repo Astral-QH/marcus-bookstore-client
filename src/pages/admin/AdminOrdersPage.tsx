@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import type { OrderStatus } from "../../types/api";
 import type { AdminOrderSummary } from "../../services/orderService";
@@ -12,6 +12,7 @@ import { formatPrice } from "../../utils/format";
 const STATUS_LABELS: Record<OrderStatus, string> = {
   pending: "Chờ xác nhận",
   confirmed: "Đã xác nhận",
+  preparing: "Đang đóng gói",
   shipping: "Đang giao hàng",
   done: "Hoàn thành",
   cancelled: "Đã hủy",
@@ -25,10 +26,11 @@ const ACTIONS: Record<OrderStatus, { status: OrderStatus; label: string }[]> = {
   ],
 
   confirmed: [
-    { status: "shipping", label: "Giao hàng" },
+    { status: "preparing", label: "Đóng gói" },
     { status: "cancelled", label: "Hủy đơn" },
   ],
 
+  preparing: [{ status: "shipping", label: "Giao hàng" }],
   shipping: [{ status: "done", label: "Hoàn thành" }],
 
   done: [],
@@ -38,7 +40,12 @@ const ACTIONS: Record<OrderStatus, { status: OrderStatus; label: string }[]> = {
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrderSummary[]>([]);
 
-  const [filter, setFilter] = useState<OrderStatus | "">("");
+  const [page, go] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("status") ?? "";
+  const filter = Object.hasOwn(STATUS_LABELS, requested)
+    ? (requested as OrderStatus)
+    : "";
 
   const [loading, setLoading] = useState(true);
 
@@ -54,7 +61,7 @@ export default function AdminOrdersPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    getAdminOrders(filter || undefined, controller.signal)
+    getAdminOrders(filter || undefined, page, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
           setOrders(data);
@@ -72,7 +79,7 @@ export default function AdminOrdersPage() {
       });
 
     return () => controller.abort();
-  }, [filter, reloadKey]);
+  }, [filter, page, reloadKey]);
 
   // Tải lại danh sách
   const reload = () => {
@@ -87,7 +94,8 @@ export default function AdminOrdersPage() {
     setListError("");
     setError("");
     setMessage("");
-    setFilter(value);
+    setParams(value ? { status: value } : {});
+    go(1);
   };
 
   // Cập nhật trạng thái đơn hàng
@@ -136,12 +144,6 @@ export default function AdminOrdersPage() {
 
   return (
     <section className="container admin-orders-page">
-      <div className="breadcrumb">
-        <Link to="/">Trang chủ</Link>
-        <span>/</span>
-        <span>Quản trị đơn hàng</span>
-      </div>
-
       <h1 className="section-title">Quản trị đơn hàng</h1>
 
       {/* Bộ lọc trạng thái */}
@@ -223,14 +225,22 @@ export default function AdminOrdersPage() {
               {orders.map((order) => (
                 <tr key={order.id}>
                   <td>
-                    <Link to={`/orders/${order.id}`} className="my-order-id">
-                      #{order.id}
+                    <Link
+                      to={`/admin/orders/${order.id}`}
+                      className="my-order-id"
+                    >
+                      #{order.id}{" "}
+                      {order.cancelRequested ? " · Yêu cầu hủy" : ""}
                     </Link>
                   </td>
 
                   <td>{order.customerName}</td>
 
-                  <td>{new Date(order.createdAt).toLocaleString("vi-VN")}</td>
+                  <td>
+                    {new Date(order.createdAt).toLocaleString("vi-VN", {
+                      timeZone: "Asia/Ho_Chi_Minh",
+                    })}
+                  </td>
 
                   <td>
                     <strong>{formatPrice(order.total)}</strong>
@@ -244,27 +254,32 @@ export default function AdminOrdersPage() {
 
                   <td>
                     <div className="admin-actions">
-                      <Link to={`/orders/${order.id}`} className="btn">
+                      <Link to={`/admin/orders/${order.id}`} className="btn">
                         Chi tiết
                       </Link>
 
-                      {ACTIONS[order.status].map((action) => (
-                        <button
-                          key={action.status}
-                          type="button"
-                          className={
-                            action.status === "cancelled"
-                              ? "btn admin-delete"
-                              : "btn admin-primary"
-                          }
-                          disabled={updatingId !== null}
-                          onClick={() => handleUpdate(order, action.status)}
-                        >
-                          {updatingId === order.id
-                            ? "Đang xử lý..."
-                            : action.label}
-                        </button>
-                      ))}
+                      {ACTIONS[order.status]
+                        .filter(
+                          (a) =>
+                            !order.cancelRequested || a.status === "cancelled",
+                        )
+                        .map((action) => (
+                          <button
+                            key={action.status}
+                            type="button"
+                            className={
+                              action.status === "cancelled"
+                                ? "btn admin-delete"
+                                : "btn admin-primary"
+                            }
+                            disabled={updatingId !== null}
+                            onClick={() => handleUpdate(order, action.status)}
+                          >
+                            {updatingId === order.id
+                              ? "Đang xử lý..."
+                              : action.label}
+                          </button>
+                        ))}
                     </div>
                   </td>
                 </tr>
@@ -273,6 +288,29 @@ export default function AdminOrdersPage() {
           </table>
         </div>
       )}
+      <div className="rowwrap">
+        <button
+          disabled={page <= 1 || loading}
+          onClick={() => {
+            setListError("");
+            setLoading(true);
+            go(page - 1);
+          }}
+        >
+          Trước
+        </button>
+        {page}
+        <button
+          disabled={orders.length < 30 || loading}
+          onClick={() => {
+            setListError("");
+            setLoading(true);
+            go(page + 1);
+          }}
+        >
+          Sau
+        </button>
+      </div>
     </section>
   );
 }

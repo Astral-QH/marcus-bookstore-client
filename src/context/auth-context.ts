@@ -8,7 +8,11 @@ export type AuthContextValue = {
 
   loading: boolean;
 
-  login: (email: string, password: string) => Promise<User>;
+  login: (
+    email: string,
+    password: string,
+    management?: boolean,
+  ) => Promise<User>;
 
   register: (
     fullName: string,

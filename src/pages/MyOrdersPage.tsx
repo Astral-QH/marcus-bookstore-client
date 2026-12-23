@@ -11,6 +11,7 @@ import { formatPrice } from "../utils/format";
 const STATUS_LABELS: Record<string, string> = {
   pending: "Chờ xác nhận",
   confirmed: "Đã xác nhận",
+  preparing: "Đang đóng gói",
   shipping: "Đang giao hàng",
   done: "Hoàn thành",
   cancelled: "Đã hủy",
@@ -102,7 +103,11 @@ export default function MyOrdersPage() {
                     </Link>
                   </td>
 
-                  <td>{new Date(order.createdAt).toLocaleString("vi-VN")}</td>
+                  <td>
+                    {new Date(order.createdAt).toLocaleString("vi-VN", {
+                      timeZone: "Asia/Ho_Chi_Minh",
+                    })}
+                  </td>
 
                   <td>
                     <strong>{formatPrice(order.total)}</strong>

@@ -5,7 +5,6 @@ import type { Product } from "../../data/products";
 import type { Category } from "../../types/api";
 
 import {
-  getAllProducts,
   getCategories,
   createProduct,
   updateProduct,
@@ -14,13 +13,20 @@ import {
 
 import type { ProductInput } from "../../services/productService";
 
-import { getErrorMessage } from "../../services/api";
+import { useData } from "../../hooks/useData";
+import type { ProductPage } from "../../types/api";
+import { api, getErrorMessage } from "../../services/api";
 import { formatPrice } from "../../utils/format";
 
 type ProductForm = {
   name: string;
   price: string;
   stock: string;
+  isbn: string;
+  year: string;
+  publisher: string;
+  authors: string[];
+  active: boolean;
   categoryId: string;
   image: string;
   description: string;
@@ -30,17 +36,28 @@ const EMPTY: ProductForm = {
   name: "",
   price: "",
   stock: "0",
+  isbn: "",
+  year: "",
+  publisher: "",
+  authors: [],
+  active: true,
   categoryId: "",
   image: "",
   description: "",
 };
 
 export default function AdminProductsPage() {
+  const [page, go] = useState(1),
+    [q, search] = useState(""),
+    [pages, setPages] = useState(1);
+  const authors = useData<Category[]>("/catalog/authors"),
+    publishers = useData<Category[]>("/catalog/publishers");
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
 
   const [form, setForm] = useState<ProductForm>(EMPTY);
 
+  const [expanded, expand] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -57,12 +74,16 @@ export default function AdminProductsPage() {
     const controller = new AbortController();
 
     Promise.all([
-      getAllProducts(controller.signal),
+      api.get<ProductPage>("/admin/products", {
+        params: { keyword: q, page },
+        signal: controller.signal,
+      }),
       getCategories(controller.signal),
     ])
       .then(([productData, categoryData]) => {
         if (!controller.signal.aborted) {
-          setProducts(productData);
+          setProducts(productData.data.items);
+          setPages(productData.data.totalPages);
           setCategories(categoryData);
         }
       })
@@ -78,7 +99,7 @@ export default function AdminProductsPage() {
       });
 
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, page, q]);
 
   // Tải lại danh sách sau khi thay đổi dữ liệu
   const reload = () => {
@@ -99,17 +120,24 @@ export default function AdminProductsPage() {
   const resetForm = () => {
     setForm(EMPTY);
     setEditingId(null);
+    expand(false);
     setError("");
   };
 
   // Đưa dữ liệu sách cần sửa vào form
   const handleEdit = (product: Product) => {
     setEditingId(product.id);
+    expand(true);
 
     setForm({
       name: product.name,
       price: String(product.price),
       stock: String(product.stock),
+      isbn: product.isbn ?? "",
+      year: String(product.publishedYear ?? ""),
+      authors: product.authorIds?.split(",") ?? [],
+      publisher: String(product.publisherId ?? ""),
+      active: Boolean(product.active),
       categoryId: String(product.categoryId ?? ""),
       image: product.image,
       description: product.description ?? "",
@@ -136,7 +164,12 @@ export default function AdminProductsPage() {
     const input: ProductInput = {
       name: form.name.trim(),
       price: Number(form.price),
-      stock: Number(form.stock),
+      stock: editingId ? undefined : Number(form.stock),
+      active: form.active,
+      isbn: form.isbn || null,
+      publisherId: Number(form.publisher) || null,
+      publishedYear: Number(form.year) || null,
+      authorIds: form.authors.map(Number),
       categoryId: Number(form.categoryId),
       image: form.image.trim(),
       description: form.description.trim(),
@@ -168,7 +201,7 @@ export default function AdminProductsPage() {
   const handleDelete = async (product: Product) => {
     if (submitting || loading) return;
 
-    const confirmed = window.confirm(`Bạn có chắc muốn xóa "${product.name}"?`);
+    const confirmed = window.confirm(`Bạn có chắc muốn ẩn "${product.name}"?`);
 
     if (!confirmed) return;
 
@@ -183,7 +216,7 @@ export default function AdminProductsPage() {
         resetForm();
       }
 
-      setMessage("Đã xóa sản phẩm.");
+      setMessage("Đã ẩn sản phẩm.");
       reload();
     } catch (err) {
       setError(getErrorMessage(err));
@@ -194,17 +227,40 @@ export default function AdminProductsPage() {
 
   return (
     <section className="container admin-products-page">
-      <h1 className="section-title">Quản trị sản phẩm</h1>
+      <div className="mc-titlebar">
+        <h1 className="section-title">Quản lý sách</h1>
+        <button
+          className="btn admin-primary"
+          aria-expanded={expanded}
+          aria-controls="book-editor"
+          disabled={submitting}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? "Thu gọn" : editingId ? "Tiếp tục sửa" : "＋ Thêm sách"}
+        </button>
+      </div>
 
       {/* Form thêm và sửa sách */}
-      <form className="admin-product-form" onSubmit={handleSubmit}>
+      <p role="alert">{authors.error || publishers.error}</p>
+      <form
+        id="book-editor"
+        hidden={!expanded}
+        className="admin-product-form"
+        onSubmit={handleSubmit}
+      >
         <h2>
           {editingId !== null ? `Cập nhật sách #${editingId}` : "Thêm sách mới"}
         </h2>
 
         <fieldset
           className="admin-form-grid"
-          disabled={loading || submitting || Boolean(listError)}
+          disabled={
+            loading ||
+            submitting ||
+            Boolean(listError) ||
+            !authors.data ||
+            !publishers.data
+          }
         >
           <label className="admin-field-full">
             Tên sách
@@ -232,19 +288,82 @@ export default function AdminProductsPage() {
             />
           </label>
 
+          {!editingId && (
+            <label>
+              Số lượng tồn kho
+              <input
+                type="number"
+                min="0"
+                max="4294967295"
+                step="1"
+                value={form.stock}
+                onChange={(e) => handleChange("stock", e.target.value)}
+                required
+              />
+            </label>
+          )}
           <label>
-            Số lượng tồn kho
+            ISBN
             <input
-              type="number"
-              min="0"
-              max="4294967295"
-              step="1"
-              value={form.stock}
-              onChange={(e) => handleChange("stock", e.target.value)}
-              required
+              value={form.isbn}
+              onChange={(e) => handleChange("isbn", e.target.value)}
             />
           </label>
-
+          <label>
+            Năm xuất bản
+            <input
+              type="number"
+              min="1"
+              max="9999"
+              value={form.year}
+              onChange={(e) => handleChange("year", e.target.value)}
+            />
+          </label>
+          <label>
+            Nhà xuất bản
+            <select
+              value={form.publisher}
+              onChange={(e) => handleChange("publisher", e.target.value)}
+            >
+              <option value="">Chưa rõ</option>
+              {publishers.data?.map((a) => (
+                <option value={a.id} key={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Tác giả (Ctrl để chọn nhiều)
+            <select
+              multiple
+              value={form.authors}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  authors: Array.from(e.target.selectedOptions, (o) => o.value),
+                })
+              }
+            >
+              {authors.data?.map((a) => (
+                <option value={a.id} key={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Hiển thị
+            <select
+              value={Number(form.active)}
+              onChange={(e) =>
+                setForm({ ...form, active: e.target.value === "1" })
+              }
+            >
+              <option value="1">Đang bán</option>
+              <option value="0">Ẩn</option>
+            </select>
+          </label>
           <label className="admin-field-full">
             Danh mục
             <select
@@ -300,27 +419,60 @@ export default function AdminProductsPage() {
             )}
           </div>
         </fieldset>
-
-        {error && (
-          <p className="admin-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        {message && (
-          <p className="admin-success" role="status">
-            {message}
-          </p>
-        )}
       </form>
+      {error && (
+        <p className="admin-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {message && (
+        <p className="admin-success" role="status">
+          {message}
+        </p>
+      )}
+      <div className="rowwrap mc-bookbar">
+        <input
+          placeholder="Tìm sách, ISBN, tác giả…"
+          aria-label="Tìm sách"
+          value={q}
+          onChange={(e) => {
+            setListError("");
+            setLoading(true);
+            search(e.target.value);
+            go(1);
+          }}
+        />
+        <button
+          disabled={page === 1}
+          onClick={() => {
+            setListError("");
+            setLoading(true);
+            go(page - 1);
+          }}
+        >
+          Trước
+        </button>
+        {page}/{pages}
+        <button
+          disabled={page >= pages}
+          onClick={() => {
+            setListError("");
+            setLoading(true);
+            go(page + 1);
+          }}
+        >
+          Sau
+        </button>
+      </div>
 
       {/* Danh sách sản phẩm */}
       <div className="admin-list-heading">
-        <h2>Danh sách sách</h2>
+        <h2>Danh sách đầu sách</h2>
         <span>{products.length} sản phẩm</span>
       </div>
 
-      {loading && <p className="status">Đang tải danh sách sách...</p>}
+      {loading && <p className="status">Đang tải danh sách đầu sách...</p>}
 
       {!loading && listError && (
         <div className="admin-error" role="alert">
@@ -341,7 +493,7 @@ export default function AdminProductsPage() {
           <table className="cart-table admin-products-table">
             <thead>
               <tr>
-                <th>ID</th>
+                <th>Mã</th>
                 <th>Tên sách</th>
                 <th>Danh mục</th>
                 <th>Giá bán</th>
@@ -353,15 +505,35 @@ export default function AdminProductsPage() {
             <tbody>
               {products.map((product) => (
                 <tr key={product.id}>
-                  <td>{product.id}</td>
+                  <td>#{product.id}</td>
 
-                  <td>{product.name}</td>
+                  <td>
+                    <div className="mc-bookname">
+                      <img
+                        src={product.image || "/favicon.svg"}
+                        alt=""
+                        loading="lazy"
+                      />
+                      <strong>
+                        {product.name}
+                        {!product.active && " (Ẩn)"}
+                      </strong>
+                    </div>
+                  </td>
 
                   <td>{product.category}</td>
 
                   <td>{formatPrice(product.price)}</td>
 
-                  <td>{product.stock}</td>
+                  <td>
+                    <span
+                      className={
+                        "mc-chip " + (product.stock ? "available" : "out")
+                      }
+                    >
+                      {product.stock} cuốn
+                    </span>
+                  </td>
 
                   <td>
                     <div className="admin-actions">
@@ -377,10 +549,10 @@ export default function AdminProductsPage() {
                       <button
                         type="button"
                         className="btn admin-delete"
-                        disabled={submitting}
+                        disabled={submitting || !product.active}
                         onClick={() => handleDelete(product)}
                       >
-                        Xóa
+                        Ẩn
                       </button>
                     </div>
                   </td>

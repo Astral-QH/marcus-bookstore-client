@@ -1,17 +1,36 @@
 import { Link } from "react-router";
-
-export default function Banner() {
+import { Icon } from "./AdminIcon";
+type Props = {
+  label: string;
+  title: string;
+  description: string;
+  button: string;
+  to: string;
+  theme: string;
+};
+export default function Banner({
+  label,
+  title,
+  description,
+  button,
+  to,
+  theme,
+}: Props) {
   return (
-    <section className="container">
-      <div className="banner">
-        <h1>Mở sách mới, mở thế giới mới!</h1>
-
-        <p>Khám phá những cuốn sách truyền cảm hứng tại Marcus Bookstore.</p>
-
-        <Link to="/products" className="btn">
-          Mua ngay
-        </Link>
-      </div>
-    </section>
+    <div className="hero-copy">
+      <span>
+        <Icon name="stars" />
+        {label}
+      </span>
+      <h1>
+        {title}
+        {theme === "marcus" && <em>{description}</em>}
+      </h1>
+      {theme !== "marcus" && <p>{description}</p>}
+      <Link to={to}>
+        {button}
+        <Icon name="arrow" />
+      </Link>
+    </div>
   );
 }

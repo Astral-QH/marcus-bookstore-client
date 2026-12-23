@@ -1,139 +1,134 @@
+import { Badges } from "../pages/Personal";
 import { useEffect, useRef } from "react";
-import { Link, NavLink, useNavigate } from "react-router";
-
+import { Link, NavLink, useNavigate, useLocation } from "react-router";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
+import { Icon } from "./AdminIcon";
 
 export default function Header() {
-  const { count, notification } = useCart();
-  const { user, loading, logout } = useAuth();
-
-  const navigate = useNavigate();
-  const headerRef = useRef<HTMLElement>(null);
-
-  // Đồng bộ chiều cao Header với thanh tìm kiếm sticky
+  const { count } = useCart(),
+    { user, loading, logout } = useAuth();
+  const navigate = useNavigate(),
+    { pathname, search } = useLocation();
+  const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const header = headerRef.current;
-
-    if (!header) return;
-
-    const updateHeight = () => {
-      document.documentElement.style.setProperty(
-        "--header-offset",
-        `${header.offsetHeight}px`,
-      );
+    const close = () => {
+      if (menu.current) menu.current.open = false;
     };
-
-    updateHeight();
-
-    const observer = new ResizeObserver(updateHeight);
-
-    observer.observe(header);
-
+    const outside = (e: PointerEvent) => {
+      if (!menu.current?.contains(e.target as Node)) close();
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    close();
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
     return () => {
-      observer.disconnect();
-
-      document.documentElement.style.removeProperty("--header-offset");
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", esc);
     };
-  }, []);
-
-  // Đăng xuất và trở về trang chủ
-  const handleLogout = () => {
-    logout();
-
-    navigate("/", {
-      replace: true,
-    });
-  };
-
+  }, [pathname, search]);
   return (
-    <header className="header" ref={headerRef}>
-      <div className="container header-inner">
-        {/* Logo */}
-        <Link to="/" className="logo">
-          Marcus<span>Bookstore</span>
+    <header className="shop-head">
+      <div className="container">
+        <Link className="imprint" to="/">
+          <i>
+            <Icon name="book" size={24} />
+          </i>
+          <span>
+            Marcus<small>Bookstore</small>
+          </span>
         </Link>
-
-        {/* Điều hướng */}
-        <nav className="nav" aria-label="Điều hướng chính">
-          <NavLink to="/" end>
+        <nav aria-label="Điều hướng chính">
+          <NavLink end to="/">
             Trang chủ
           </NavLink>
-
-          <NavLink to="/products">Sách</NavLink>
-
+          <NavLink to="/products">Tủ sách</NavLink>
           <NavLink to="/about">Giới thiệu</NavLink>
-
-          {user && <NavLink to="/my-orders">Đơn hàng của tôi</NavLink>}
-
-          {user && <NavLink to="/change-password">Đổi mật khẩu</NavLink>}
-
-          {user?.role === "admin" && (
-            <>
-              <NavLink to="/admin/products">Quản trị sách</NavLink>
-
-              <NavLink to="/admin/orders">Quản trị đơn hàng</NavLink>
-            </>
+          {user && user.role !== "customer" && (
+            <NavLink to="/admin">Quản lý</NavLink>
           )}
         </nav>
-        <div className="header-actions">
-          {/* Tài khoản */}
-          <div className="header-account">
-            {loading ? (
-              <span className="header-hello">Đang tải...</span>
-            ) : user ? (
-              <>
-                <span className="header-hello" title={user.fullName}>
-                  Chào, {user.fullName}
-                </span>
-
+        {pathname !== "/products" && (
+          <form
+            role="search"
+            key={pathname + search}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const term = String(
+                new FormData(e.currentTarget).get("keyword"),
+              ).trim();
+              navigate(
+                "/products" +
+                  (term ? "?keyword=" + encodeURIComponent(term) : ""),
+              );
+            }}
+          >
+            <button aria-label="Tìm kiếm">
+              <Icon name="search" />
+            </button>
+            <input
+              type="search"
+              name="keyword"
+              placeholder="Tìm sách…"
+              aria-label="Tìm sách"
+            />
+          </form>
+        )}
+        <div className="shop-tools">
+          {(!user || user.role === "customer") && (
+            <Link
+              className="bag"
+              to="/cart"
+              aria-label={"Giỏ sách, " + count + " cuốn"}
+            >
+              <Icon name="bag" size={23} />
+              <b>{count}</b>
+            </Link>
+          )}
+          {loading ? (
+            "…"
+          ) : user ? (
+            <details ref={menu}>
+              <summary>
+                <b>{user.fullName.slice(0, 1)}</b>
+                <span>{user.fullName}</span>
+                <Icon name="down" size={15} />
+              </summary>
+              <div
+                onClick={() => {
+                  if (menu.current) menu.current.open = false;
+                }}
+              >
+                {user.role === "customer" ? (
+                  <>
+                    <Badges />
+                    <Link to="/account/reading">Kệ đọc</Link>
+                    <Link to="/account/orders">Đơn hàng của tôi</Link>
+                    <Link to="/account/notifications">Thông báo</Link>
+                    <Link to="/account/sessions">Phiên đăng nhập</Link>
+                    <Link to="/account/password">Đổi mật khẩu</Link>
+                  </>
+                ) : (
+                  <Link to="/admin">Quản lý</Link>
+                )}
                 <button
-                  type="button"
-                  className="logout-btn"
-                  onClick={handleLogout}
+                  onClick={() => {
+                    logout();
+                    navigate("/", { replace: true });
+                  }}
                 >
                   Đăng xuất
                 </button>
-              </>
-            ) : (
-              <Link to="/login" className="header-login">
-                Đăng nhập
-              </Link>
-            )}
-          </div>
-
-          {/* Giỏ sách */}
-          <Link
-            to="/cart"
-            className="cart-link"
-            aria-label={`Giỏ sách, ${count} cuốn`}
-          >
-            <svg
-              className="cart-icon"
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6 7h12l2 14H4L6 7Z" />
-              <path d="M9 9V5a3 3 0 0 1 6 0v4" />
-            </svg>
-
-            <span className="cart-label">Giỏ sách</span>
-
-            <span
-              key={notification?.id ?? "idle"}
-              className={`cart-count${notification ? " cart-bump" : ""}`}
-            >
-              {count}
-            </span>
-          </Link>
+              </div>
+            </details>
+          ) : (
+            <Link className="sign-in" to="/login">
+              <Icon name="profile" />
+              Đăng nhập
+            </Link>
+          )}
         </div>
       </div>
     </header>

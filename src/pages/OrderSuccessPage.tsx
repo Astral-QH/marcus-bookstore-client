@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { useAction } from "../hooks/useAction";
+import { useCart } from "../hooks/useCart";
+import { getProductById } from "../services/productService";
 import type { Order } from "../types/api";
 
 import { getOrderById } from "../services/orderService";
@@ -10,6 +13,7 @@ import { formatPrice } from "../utils/format";
 const STATUS_LABELS: Record<string, string> = {
   pending: "Chờ xác nhận",
   confirmed: "Đã xác nhận",
+  preparing: "Đang đóng gói",
   shipping: "Đang giao hàng",
   done: "Hoàn thành",
   cancelled: "Đã hủy",
@@ -22,6 +26,9 @@ export default function OrderSuccessPage() {
 }
 
 function OrderDetail({ id }: { id: number }) {
+  const { act, message, busy } = useAction(() => location.reload());
+  const { add } = useCart();
+  const management = location.pathname.startsWith("/admin");
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -58,7 +65,7 @@ function OrderDetail({ id }: { id: number }) {
       <div className="container status error">
         <p>{error || "Không tìm thấy đơn hàng."}</p>
 
-        <Link to="/">← Về trang chủ</Link>
+        <Link to={management ? "/admin/orders" : "/"}>← Quay lại</Link>
       </div>
     );
   }
@@ -66,15 +73,17 @@ function OrderDetail({ id }: { id: number }) {
   return (
     <section className="container order-success-page">
       <div className="order-success-header">
-        <span className="order-success-icon">✓</span>
+        {!management && order.status === "pending" && (
+          <span className="order-success-icon">✓</span>
+        )}
 
         <h1>
-          {order.status === "pending"
+          {!management && order.status === "pending"
             ? "Đặt hàng thành công!"
             : "Thông tin đơn hàng"}
         </h1>
 
-        <p>Cảm ơn bạn đã lựa chọn Marcus Bookstore.</p>
+        {!management && <p>Cảm ơn bạn đã lựa chọn Marcus Bookstore.</p>}
 
         <strong>Mã đơn hàng: #{order.id}</strong>
       </div>
@@ -106,7 +115,13 @@ function OrderDetail({ id }: { id: number }) {
           <tbody>
             {order.items.map((item) => (
               <tr key={item.productId}>
-                <td>{item.name}</td>
+                <td>
+                  {management ? (
+                    item.name
+                  ) : (
+                    <Link to={"/products/" + item.productId}>{item.name}</Link>
+                  )}
+                </td>
                 <td>{formatPrice(item.unitPrice)}</td>
                 <td>{item.quantity}</td>
 
@@ -117,14 +132,133 @@ function OrderDetail({ id }: { id: number }) {
         </table>
       </div>
 
+      <section className="panel">
+        <h2>Diễn biến đơn hàng</h2>
+        {order.history.map((h, i) => (
+          <p key={i}>
+            {new Date(h.createdAt).toLocaleString("vi-VN", {
+              timeZone: "Asia/Ho_Chi_Minh",
+            })}{" "}
+            · {STATUS_LABELS[h.status]}
+          </p>
+        ))}
+        {!order.history.length && <p>Không có lịch sử đã ghi.</p>}
+        {order.subtotal !== null && (
+          <p>
+            Tiền sách {formatPrice(order.subtotal)} · Giảm{" "}
+            {formatPrice(order.discount ?? 0)} {order.voucher} · Phí giao{" "}
+            {formatPrice(order.fee ?? 0)}
+          </p>
+        )}
+        <p>
+          {order.payment
+            ? {
+                paid: "COD · Đã thu",
+                unpaid: "COD · Chưa thu",
+                void: "COD · Đã hủy",
+              }[order.payment]
+            : "Chưa có thông tin thanh toán"}
+        </p>
+        {!!order.cancelRequested && <strong>Đang yêu cầu hủy</strong>}
+        <p role="status">{message}</p>
+        <div className="rowwrap no-print">
+          {management &&
+            order.status === "done" &&
+            order.payment === "unpaid" && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  act(
+                    "post",
+                    "/orders/" + id + "/collect",
+                    {},
+                    "Đã nhận đủ tiền COD?",
+                  )
+                }
+              >
+                Xác nhận đã thu
+              </button>
+            )}
+          {management && !!order.cancelRequested && (
+            <>
+              <button
+                onClick={() =>
+                  act(
+                    "patch",
+                    "/orders/" + id + "/status",
+                    { status: "cancelled" },
+                    "Hủy đơn và hoàn kho?",
+                  )
+                }
+              >
+                Duyệt hủy
+              </button>
+              <button
+                onClick={() =>
+                  act("post", "/orders/" + id + "/decline", {}, "Từ chối hủy?")
+                }
+              >
+                Từ chối hủy
+              </button>
+            </>
+          )}
+          {!management &&
+            !order.cancelRequested &&
+            ["pending", "confirmed"].includes(order.status) && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  act(
+                    "post",
+                    "/orders/" + id + "/cancel-request",
+                    {},
+                    "Gửi yêu cầu hủy?",
+                  )
+                }
+              >
+                Yêu cầu hủy
+              </button>
+            )}
+          <button onClick={() => window.print()}>In xác nhận nội bộ</button>
+          {!management && (
+            <button
+              onClick={async () => {
+                for (const item of order.items) {
+                  try {
+                    const b = await getProductById(item.productId);
+                    if (
+                      b.stock &&
+                      confirm(
+                        "Thêm " +
+                          Math.min(b.stock, item.quantity) +
+                          " × " +
+                          b.name +
+                          " · " +
+                          formatPrice(b.price) +
+                          "/cuốn vào giỏ?",
+                      )
+                    )
+                      add(b, Math.min(b.stock, item.quantity));
+                    else if (!b.stock) alert(b.name + " đã hết hàng");
+                  } catch (err) {
+                    alert(item.name + " · " + getErrorMessage(err));
+                  }
+                }
+              }}
+            >
+              Chọn mua lại
+            </button>
+          )}
+        </div>
+      </section>
       <div className="order-success-total">
         <span>Tổng cộng</span>
         <strong>{formatPrice(order.total)}</strong>
       </div>
 
       <div className="order-success-actions">
-        <Link to="/products" className="btn">
-          Tiếp tục mua sắm
+        <Link to={management ? "/admin/orders" : "/products"} className="btn">
+          {management ? "Danh sách đơn" : "Tiếp tục mua sắm"}
         </Link>
       </div>
     </section>

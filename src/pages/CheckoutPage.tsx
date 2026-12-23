@@ -1,10 +1,12 @@
-import { useState, useRef } from "react";
+import { useData } from "../hooks/useData";
+import type { Address } from "./Personal";
+import { useEffect, useState, useRef } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { useCart } from "../hooks/useCart";
 import { createOrder } from "../services/orderService";
-import { getErrorMessage } from "../services/api";
+import { api, getErrorMessage } from "../services/api";
 import { formatPrice } from "../utils/format";
 import { useAuth } from "../hooks/useAuth";
 
@@ -15,7 +17,44 @@ type FormData = {
 };
 
 export default function CheckoutPage() {
-  const { items, total, clear } = useCart();
+  const { items: cart, remove } = useCart();
+  const ids = new URLSearchParams(location.search)
+    .get("ids")
+    ?.split(",")
+    .map(Number);
+  const items = cart.filter((i) => !ids || ids.includes(i.product.id));
+  const [voucher, setVoucher] = useState(""),
+    [code, apply] = useState(""),
+    [version, refresh] = useState(0);
+  const [requestKey] = useState(() => crypto.randomUUID());
+  const body = JSON.stringify({
+    voucher: code,
+    items: items.map((i) => ({
+      productId: i.product.id,
+      quantity: i.quantity,
+      expectedPrice: i.product.price,
+    })),
+  });
+  const [result, setResult] = useState<{
+    key: string;
+    total: number;
+    subtotal: number;
+    discount: number;
+    fee: number;
+    lines: { id: number; price: number }[];
+  }>();
+  const quote = result?.key === body ? result : null,
+    total =
+      quote?.total ??
+      items.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
+  const changed =
+    quote &&
+    items.some(
+      (i) =>
+        i.product.price !==
+        quote.lines.find((l) => l.id === i.product.id)?.price,
+    );
+  const addresses = useData<Address[]>("/account/addresses");
   const { user } = useAuth();
 
   const navigate = useNavigate();
@@ -32,6 +71,25 @@ export default function CheckoutPage() {
   const [serverError, setServerError] = useState("");
 
   const submittingRef = useRef(false);
+  useEffect(() => {
+    if (!JSON.parse(body).items.length) return;
+    const ctrl = new AbortController();
+    api
+      .post("/orders/quote", JSON.parse(body), { signal: ctrl.signal })
+      .then((r) => {
+        if (!ctrl.signal.aborted) {
+          setResult({ ...r.data, key: body });
+          setServerError("");
+        }
+      })
+      .catch((e) => {
+        if (!ctrl.signal.aborted) {
+          setServerError(getErrorMessage(e));
+          setResult(undefined);
+        }
+      });
+    return () => ctrl.abort();
+  }, [body, version]);
 
   // Cập nhật thông tin giao hàng
   const handleChange = (name: keyof FormData, value: string) => {
@@ -75,7 +133,7 @@ export default function CheckoutPage() {
     e.preventDefault();
 
     if (submittingRef.current || items.length === 0) return;
-    if (!validate()) return;
+    if (!validate() || !quote || code !== voucher.trim()) return;
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -83,17 +141,21 @@ export default function CheckoutPage() {
 
     try {
       const order = await createOrder({
+        requestKey,
+        expectedTotal: total,
+        voucher: code,
         customerName: form.customerName.trim(),
         phone: form.phone.trim(),
         address: form.address.trim(),
 
         items: items.map(({ product, quantity }) => ({
           productId: product.id,
+          expectedPrice: quote.lines.find((l) => l.id === product.id)!.price,
           quantity,
         })),
       });
 
-      clear();
+      items.forEach((i) => remove(i.product.id));
 
       navigate(`/orders/${order.id}`, {
         replace: true,
@@ -133,6 +195,56 @@ export default function CheckoutPage() {
       <div className="checkout">
         <form className="checkout-form" onSubmit={handleSubmit} noValidate>
           <h3>Thông tin giao hàng</h3>
+          <label>
+            Mã giảm giá
+            <input
+              value={voucher}
+              disabled={submitting}
+              onChange={(e) => setVoucher(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => {
+              setResult(undefined);
+              apply(voucher.trim());
+              refresh((v) => v + 1);
+            }}
+          >
+            Áp dụng / cập nhật giá
+          </button>
+          {changed && (
+            <p role="alert">
+              Giá đã thay đổi. Vui lòng kiểm tra giá mới trước khi đặt.
+            </p>
+          )}
+          <p>Thanh toán khi nhận hàng (COD)</p>
+          {!quote && <p role="status">Chưa xác nhận giá và phí giao hàng.</p>}
+          {!!addresses.data?.length && (
+            <select
+              aria-label="Chọn địa chỉ"
+              defaultValue=""
+              onChange={(e) => {
+                const a = addresses.data?.find(
+                  (a) => a.id === Number(e.target.value),
+                );
+                if (a)
+                  setForm({
+                    customerName: a.customerName,
+                    phone: a.phone,
+                    address: a.address,
+                  });
+              }}
+            >
+              <option value="">Chọn địa chỉ đã lưu</option>
+              {addresses.data.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.address} {a.isDefault ? "(Mặc định)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
 
           <label>
             Họ và tên
@@ -183,7 +295,11 @@ export default function CheckoutPage() {
             </p>
           )}
 
-          <button type="submit" className="btn" disabled={submitting}>
+          <button
+            type="submit"
+            className="btn"
+            disabled={submitting || !quote || code !== voucher.trim()}
+          >
             {submitting
               ? "Đang xử lý đơn hàng..."
               : `Đặt hàng · ${formatPrice(total)}`}
@@ -199,23 +315,35 @@ export default function CheckoutPage() {
 
           {items.map(({ product, quantity }) => (
             <div className="checkout-item" key={product.id}>
-              <img
-                src={
-                  product.image ||
-                  "https://placehold.co/400x600?text=Marcus+Bookstore"
-                }
-                alt={product.name}
-              />
+              <img src={product.image || "/favicon.svg"} alt={product.name} />
 
               <div className="checkout-item-info">
                 <strong>{product.name}</strong>
                 <small>Số lượng: {quantity}</small>
 
-                <span>{formatPrice(product.price * quantity)}</span>
+                <span>
+                  {formatPrice(
+                    (quote?.lines.find((l) => l.id === product.id)?.price ??
+                      product.price) * quantity,
+                  )}
+                </span>
               </div>
             </div>
           ))}
 
+          {quote && (
+            <>
+              <p>
+                Tiền sách<strong>{formatPrice(quote.subtotal)}</strong>
+              </p>
+              <p>
+                Giảm<strong>{formatPrice(quote.discount)}</strong>
+              </p>
+              <p>
+                Vận chuyển<strong>{formatPrice(quote.fee)}</strong>
+              </p>
+            </>
+          )}
           <div className="summary-total">
             <span>Tổng cộng</span>
             <strong>{formatPrice(total)}</strong>

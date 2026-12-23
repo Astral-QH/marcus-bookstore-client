@@ -79,24 +79,16 @@ export default function ProductList({
       setPage(nextPage);
     }
 
-    // Giữ nguyên hành vi cuộn của giao diện cũ
+    // Đưa đầu danh sách về dưới thanh điều hướng
     const section = sectionRef.current;
 
     if (!section) return;
 
     const headerHeight =
-      document.querySelector(".header")?.getBoundingClientRect().height ?? 0;
-
-    const searchHeight =
-      document.querySelector(".search-bar")?.getBoundingClientRect().height ??
-      0;
+      document.querySelector(".shop-head")?.getBoundingClientRect().height ?? 0;
 
     const top =
-      section.getBoundingClientRect().top +
-      window.scrollY -
-      headerHeight -
-      searchHeight -
-      16;
+      section.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
 
     window.scrollTo({
       top: Math.max(0, top),
@@ -114,7 +106,7 @@ export default function ProductList({
         {viewAllTo && (
           <Link to={viewAllTo} className="view-all-link">
             {viewAllLabel}
-            <span aria-hidden="true">↗</span>
+            <span aria-hidden="true">→</span>
           </Link>
         )}
       </div>

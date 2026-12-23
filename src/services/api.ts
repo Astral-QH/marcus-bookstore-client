@@ -13,7 +13,7 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
 
-  if (token) {
+  if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
@@ -32,7 +32,10 @@ api.interceptors.response.use(
       const token = localStorage.getItem(TOKEN_KEY);
       const authorization = error.config?.headers?.get("Authorization");
 
-      const isAuthRequest = url === "/auth/login" || url === "/auth/register";
+      const isAuthRequest =
+        url === "/auth/admin/login" ||
+        url === "/auth/login" ||
+        url === "/auth/register";
 
       if (
         status === 401 &&
@@ -42,7 +45,11 @@ api.interceptors.response.use(
       ) {
         localStorage.removeItem(TOKEN_KEY);
 
-        window.location.replace("/login?expired=1");
+        window.location.replace(
+          location.pathname.startsWith("/admin")
+            ? "/admin/login?expired=1"
+            : "/login?expired=1",
+        );
       }
     }
 
